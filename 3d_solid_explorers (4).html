@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Solid Explorers — 立體圖形探險家</title>
+  <style>
+    :root {
+      --bg1: #e0f2fe;
+      --bg2: #fef9c3;
+      --bg3: #fce7f3;
+      --card: rgba(255, 255, 255, 0.96);
+      --ink: #1e293b;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --sky: #0284c7;
+      --emerald: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --purple: #7c3aed;
+      --radius: 20px;
+      --shadow: 0 6px 0 rgba(15, 23, 42, 0.06), 0 12px 24px rgba(15, 23, 42, 0.08);
+      --font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", "PingFang HK", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: 40px;
+    }
+
+    button { font-family: inherit; border: none; cursor: pointer; outline: none; }
+    .hidden { display: none !important; }
+
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+    }
+    .btn-3d:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.16); }
+    .btn-3d:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16); }
+    .btn-3d:disabled { opacity: 0.65; cursor: default; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 4px solid #bae6fd;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    .topbar-inner {
+      max-width: 1120px; margin: 0 auto; padding: 10px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+      box-shadow: 0 4px 10px rgba(99, 102, 241, 0.28);
+    }
+    .brand-title { font-size: 1.2rem; font-weight: 800; color: #3730a3; line-height: 1.15; }
+    .brand-sub { font-size: 0.74rem; font-weight: 700; color: var(--sky); }
+
+    .nav-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .nav-tab {
+      padding: 8px 14px; border-radius: 14px; font-size: 0.9rem; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; color: #334155; border: 2px solid #e2e8f0;
+    }
+    .nav-tab.active { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; border-color: #0284c7; }
+
+    .top-controls { display: flex; align-items: center; gap: 8px; }
+    .lang-btn {
+      padding: 7px 13px; border-radius: 999px;
+      background: linear-gradient(135deg, #6366f1, #9333ea); color: #fff;
+      border: 2px solid #c4b5fd; font-size: 0.85rem; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .lang-pill { background: rgba(255, 255, 255, 0.25); padding: 1px 7px; border-radius: 999px; font-size: 0.72rem; }
+    .star-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #fef3c7; border: 2px solid #fcd34d; color: #b45309;
+      padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 0.92rem;
+    }
+    .mute-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #e0e7ff; border: 2px solid #c7d2fe; font-size: 1.08rem;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Layout & Cards */
+    .main-wrap { max-width: 1120px; margin: 0 auto; padding: 18px 14px 0; }
+    .section-gap { display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--card); border: 3px solid #fff;
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+    }
+
+    /* Explore Lab */
+    .selector-lbl { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sky); margin-bottom: 10px; }
+    .solid-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .solid-btn {
+      background: #fff; border: 2px solid #e2e8f0; border-radius: 16px; padding: 8px 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      color: #334155; font-size: 0.78rem; font-weight: 800; text-align: center;
+    }
+    .solid-btn.active { background: #e0f2fe; border: 3px solid var(--sky); color: #0369a1; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22); }
+
+    .explore-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; align-items: start; }
+    .vp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .vp-title { font-size: 1.65rem; font-weight: 800; color: #3730a3; line-height: 1.15; }
+    .vp-sub { font-size: 0.84rem; font-weight: 700; color: var(--muted); }
+    .vp-toggles { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 8px 11px; border-radius: 12px; font-size: 0.8rem; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 5px; border: 2px solid transparent;
+    }
+    .chip-indigo { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+    .chip-indigo.on { background: #6366f1; color: #fff; border-color: #4338ca; }
+    .chip-amber { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .chip-amber.on { background: #fbbf24; color: #451a03; border-color: #d97706; }
+    .chip-slate { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+    .canvas-stage {
+      position: relative; width: 100%; height: 330px; border-radius: 18px;
+      border: 4px solid #bae6fd;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0f2fe 65%, #bfdbfe 100%);
+      overflow: hidden; cursor: grab; touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+    .canvas-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .canvas-hint {
+      position: absolute; bottom: 10px; left: 10px; background: rgba(255, 255, 255, 0.9);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; color: #475569; pointer-events: none;
+    }
+
+    .test-box { margin-top: 14px; background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 16px; padding: 14px; }
+    .test-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .test-title { font-weight: 800; color: #075985; font-size: 0.98rem; }
+    .test-sub { font-size: 0.76rem; font-weight: 700; color: var(--sky); }
+    .test-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .action-btn {
+      padding: 11px 8px; border-radius: 14px; color: #fff; font-weight: 800; font-size: 0.94rem;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-roll { background: linear-gradient(180deg, #34d399, #059669); }
+    .btn-slide { background: linear-gradient(180deg, #38bdf8, #0284c7); }
+    .btn-stack { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
+
+    .feedback-banner {
+      margin-top: 12px; padding: 11px 14px; border-radius: 14px;
+      font-weight: 800; font-size: 0.9rem; border: 2px solid; animation: popIn 0.22s ease;
+    }
+    .fb-ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .fb-no { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+    .fb-warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+
+    /* Fact Card */
+    .fact-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 2px solid #f1f5f9; margin-bottom: 14px; }
+    .fact-title { font-size: 1.18rem; font-weight: 800; color: #3730a3; }
+    .family-pill { background: #e0e7ff; color: #3730a3; padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
+    .prop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .prop-box { border-radius: 15px; padding: 10px 8px; text-align: center; border: 2px solid; }
+    .prop-sky { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+    .prop-pink { background: #fdf2f8; border-color: #fbcfe8; color: #be185d; }
+    .prop-amber { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    .prop-emerald { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .prop-lbl { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+    .prop-val { font-size: 1.7rem; font-weight: 900; margin-top: 2px; }
+
+    .ability-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .ability-badge { padding: 8px 6px; border-radius: 12px; text-align: center; font-size: 0.78rem; font-weight: 800; border: 2px solid; }
+    .ab-yes { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .ab-no { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+
+    .fun-fact { background: #fefce8; border: 2px solid #fde047; border-radius: 15px; padding: 11px 14px; margin-bottom: 14px; }
+    .fun-lbl { font-size: 0.76rem; font-weight: 800; color: #b45309; margin-bottom: 3px; }
+    .fun-txt { font-size: 0.86rem; font-weight: 700; color: #334155; line-height: 1.45; }
+
+    .ex-lbl { font-size: 0.78rem; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+    .ex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .ex-item {
+      display: flex; align-items: center; gap: 8px; background: #f8fafc;
+      border: 2px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; font-size: 0.84rem; font-weight: 800; color: #334155;
+    }
+
+    /* Sorting Factory */
+    .sort-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .sort-ch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .sort-ch-btn {
+      padding: 10px 12px; border-radius: 15px; text-align: left;
+      background: #fff; border: 2px solid #e2e8f0; color: #334155;
+    }
+    .sort-ch-btn.active { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; border-color: #4338ca; }
+    .sort-ch-title { font-weight: 800; font-size: 0.9rem; }
+    .sort-ch-sub { font-size: 0.72rem; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+
+    .progress-track { width: 100%; height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #34d399, #0ea5e9); border-radius: 999px; transition: width 0.3s ease; }
+
+    .conveyor-layout { display: grid; grid-template-columns: 5fr 7fr; gap: 16px; align-items: stretch; }
+    .conveyor-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+      border: 3px solid #7dd3fc; border-radius: 20px; padding: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      cursor: grab; transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .conveyor-card:active { cursor: grabbing; transform: scale(0.98); }
+    .conveyor-stage {
+      width: 100%; height: 220px; border-radius: 16px; border: 3px solid #bae6fd;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0f2fe 70%, #bfdbfe 100%);
+      overflow: hidden; position: relative; touch-action: none;
+    }
+    .conveyor-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .conveyor-name { font-size: 1.35rem; font-weight: 800; color: #3730a3; margin-top: 10px; }
+    .conveyor-tip { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-top: 3px; text-align: center; }
+
+    .bins-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; height: 100%; }
+    .bins-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; height: 100%; }
+    .sort-bin {
+      border-radius: 20px; border: 4px dashed; padding: 14px; min-height: 170px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      cursor: pointer; transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .sort-bin:hover { transform: translateY(-2px); filter: brightness(0.98); }
+    .sort-bin.drag-over { transform: scale(1.03); filter: brightness(0.94); }
+    .bin-sky { background: #f0f9ff; border-color: #7dd3fc; color: #075985; }
+    .bin-pink { background: #fdf2f8; border-color: #f9a8d4; color: #9d174d; }
+    .bin-emerald { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .bin-amber { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .bin-purple { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+    .bin-rose { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+
+    .bin-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; width: 100%; }
+    .bin-chip {
+      background: rgba(255, 255, 255, 0.94); border: 2px solid #e2e8f0; border-radius: 10px;
+      padding: 3px 8px; display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.76rem; font-weight: 800; color: #334155; animation: popIn 0.22s ease;
+    }
+
+    /* Shape Detective (Quiz) */
+    .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 860px; margin: 20px auto 0; }
+    .level-card { padding: 22px 18px; border-radius: 20px; color: #fff; text-align: left; }
+    .lvl-1 { background: linear-gradient(135deg, #34d399, #0d9488); }
+    .lvl-2 { background: linear-gradient(135deg, #38bdf8, #2563eb); }
+    .lvl-3 { background: linear-gradient(135deg, #a855f7, #4f46e5); }
+
+    .quiz-hud { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .quiz-body { display: grid; grid-template-columns: 5fr 7fr; gap: 18px; align-items: center; }
+    .quiz-stage {
+      width: 100%; height: 260px; border-radius: 18px; border: 4px solid #c7d2fe;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0e7ff 70%, #c7d2fe 100%);
+      position: relative; overflow: hidden; cursor: grab; touch-action: none;
+    }
+    .quiz-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .mystery-overlay {
+      position: absolute; inset: 0; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; font-weight: 800; z-index: 2;
+    }
+    .quiz-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+    .quiz-opt {
+      padding: 13px 14px; border-radius: 15px; background: #fff; border: 3px solid #e2e8f0;
+      color: #334155; font-weight: 800; font-size: 0.94rem; text-align: left;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: #38bdf8; }
+    .quiz-opt.correct { background: #d1fae5; border-color: #10b981; color: #065f46; }
+    .quiz-opt.wrong { background: #ffe4e6; border-color: #f43f5e; color: #9f1239; }
+
+    @keyframes popIn { 0% { transform: scale(0.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    #confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+
+    @media (max-width: 900px) {
+      .explore-grid, .conveyor-layout, .quiz-body { grid-template-columns: 1fr; }
+      .solid-grid { grid-template-columns: repeat(4, 1fr); }
+      .sort-ch-grid { grid-template-columns: repeat(2, 1fr); }
+      .bins-grid-3, .level-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .bins-grid-2, .quiz-opts { grid-template-columns: 1fr; }
+      .canvas-stage { height: 270px; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🧊</div>
+        <div>
+          <div id="app-title" class="brand-title">3D Solid Explorers</div>
+          <div id="app-sub" class="brand-sub">Primary 1–3 Math Adventure</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button id="tab-explore" class="nav-tab btn-3d active" data-mode="explore">
+          <span>🔬</span><span id="tab-explore-txt">Explore Lab</span>
+        </button>
+        <button id="tab-sort" class="nav-tab btn-3d" data-mode="sort">
+          <span>🏭</span><span id="tab-sort-txt">Sorting Factory</span>
+        </button>
+        <button id="tab-quiz" class="nav-tab btn-3d" data-mode="quiz">
+          <span>🕵️</span><span id="tab-quiz-txt">Shape Detective</span>
+        </button>
+      </nav>
+
+      <div class="top-controls">
+        <button id="lang-btn" class="lang-btn btn-3d" title="Switch Language / 切換語言">
+          <span>🌐 Chi/Eng</span>
+          <span id="lang-pill" class="lang-pill">ENG</span>
+        </button>
+        <div class="star-badge"><span>⭐</span><span id="total-stars">0</span></div>
+        <button id="mute-btn" class="mute-btn btn-3d" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== MODE 1: EXPLORE LAB ==================== -->
+    <section id="mode-explore" class="section-gap">
+      <div class="card">
+        <div id="lbl-choose-solid" class="selector-lbl">Choose a 3D Solid to Explore:</div>
+        <div id="solid-selector" class="solid-grid"></div>
+      </div>
+
+      <div class="explore-grid">
+        <div class="card">
+          <div class="vp-head">
+            <div>
+              <h2 id="explore-name" class="vp-title">Cube</h2>
+              <div id="explore-sub" class="vp-sub">Drag to spin me around!</div>
+            </div>
+            <div class="vp-toggles">
+              <button id="btn-hidden" class="chip chip-indigo on btn-3d">
+                <span>📐</span><span id="btn-hidden-txt">Hidden Edges (Dotted)</span>
+              </button>
+              <button id="btn-edges" class="chip chip-amber btn-3d">
+                <span>✨</span><span id="btn-edges-txt">Edges &amp; Vertices</span>
+              </button>
+              <button id="btn-reset" class="chip chip-slate btn-3d">
+                <span>🎯</span><span id="btn-reset-txt">Reset View</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="explore-stage" class="canvas-stage">
+            <canvas id="explore-canvas"></canvas>
+            <div id="drag-hint" class="canvas-hint">👆 Drag to rotate 3D shape</div>
+          </div>
+
+          <div class="test-box">
+            <div class="test-head">
+              <span id="lbl-test-title" class="test-title">🧪 Test It! What can it do?</span>
+              <span id="lbl-test-sub" class="test-sub">Tap a button to watch!</span>
+            </div>
+            <div class="test-row">
+              <button id="btn-roll" class="action-btn btn-roll btn-3d"><span>🎳</span><span id="btn-roll-txt">Roll</span></button>
+              <button id="btn-slide" class="action-btn btn-slide btn-3d"><span>🛷</span><span id="btn-slide-txt">Slide</span></button>
+              <button id="btn-stack" class="action-btn btn-stack btn-3d"><span>🧱</span><span id="btn-stack-txt">Stack</span></button>
+            </div>
+            <div id="explore-feedback" class="feedback-banner hidden"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="fact-head">
+            <div id="lbl-fact-card" class="fact-title">📋 Shape Fact Card</div>
+            <span id="prop-family" class="family-pill">Prism</span>
+          </div>
+
+          <div class="prop-grid">
+            <div class="prop-box prop-sky">
+              <div id="lbl-flat" class="prop-lbl">Flat Faces</div>
+              <div id="prop-flat" class="prop-val">6</div>
+            </div>
+            <div class="prop-box prop-pink">
+              <div id="lbl-curved" class="prop-lbl">Curved Surfaces</div>
+              <div id="prop-curved" class="prop-val">0</div>
+            </div>
+            <div class="prop-box prop-amber">
+              <div id="lbl-edges" class="prop-lbl">Edges</div>
+              <div id="prop-edges" class="prop-val">12</div>
+            </div>
+            <div class="prop-box prop-emerald">
+              <div id="lbl-vertices" class="prop-lbl">Vertices</div>
+              <div id="prop-vertices" class="prop-val">8</div>
+            </div>
+          </div>
+
+          <div id="ability-badges" class="ability-row"></div>
+
+          <div class="fun-fact">
+            <div id="lbl-fun-fact" class="fun-lbl">💡 Fun Math Fact</div>
+            <div id="prop-fact" class="fun-txt"></div>
+          </div>
+
+          <div id="lbl-examples" class="ex-lbl">🌍 Real-Life Examples</div>
+          <div id="prop-examples" class="ex-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE 2: SORTING FACTORY ==================== -->
+    <section id="mode-sort" class="section-gap hidden">
+      <div class="card">
+        <div class="sort-top">
+          <div>
+            <h2 id="sort-title" style="font-size:1.45rem;font-weight:800;color:#3730a3;">🏭 Sorting Factory</h2>
+            <div id="sort-sub" style="font-size:0.86rem;font-weight:700;color:#64748b;">
+              Drag the rotating 3D solid card into a bin — or simply tap the right bin!
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="background:#ecfdf5;border:2px solid #6ee7b7;color:#065f46;padding:6px 12px;border-radius:999px;font-weight:800;font-size:0.86rem;">
+              <span id="lbl-sorted">Sorted:</span> <span id="sort-prog-txt">0 / 7</span>
+            </span>
+            <button id="btn-sort-restart" class="btn-3d"
+              style="padding:7px 12px;border-radius:12px;background:#f1f5f9;border:2px solid #cbd5e1;color:#334155;font-weight:800;font-size:0.84rem;">
+              🔄 Restart
+            </button>
+          </div>
+        </div>
+
+        <div id="sort-ch-tabs" class="sort-ch-grid"></div>
+        <div class="progress-track"><div id="sort-prog-bar" class="progress-fill" style="width:0%"></div></div>
+      </div>
+
+      <div id="sort-feedback" class="feedback-banner hidden" style="margin-top:0;text-align:center;"></div>
+
+      <div id="sort-work-area" class="conveyor-layout">
+        <div id="sort-conveyor-card" class="conveyor-card" draggable="true">
+          <div id="sort-stage" class="conveyor-stage">
+            <canvas id="sort-canvas"></canvas>
+          </div>
+          <div id="sort-current-name" class="conveyor-name">Cube</div>
+          <div id="sort-conveyor-tip" class="conveyor-tip">Drag me to a bin, or tap a bin!</div>
+        </div>
+
+        <div id="sort-bins-wrap" class="bins-grid-2"></div>
+      </div>
+
+      <div id="sort-complete" class="card hidden" style="text-align:center;border:4px solid #fcd34d;background:linear-gradient(180deg,#fffbeb,#ffffff);padding:26px 18px;">
+        <div id="sort-stars" style="font-size:3rem;margin-bottom:6px;">⭐⭐⭐</div>
+        <h3 id="sort-done-title" style="font-size:1.65rem;font-weight:800;color:#3730a3;margin-bottom:6px;">Factory Shift Complete!</h3>
+        <p id="sort-done-msg" style="font-weight:700;color:#475569;margin-bottom:16px;"></p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+          <button id="btn-sort-again" class="btn-3d" style="padding:11px 20px;border-radius:14px;background:#0ea5e9;color:#fff;font-weight:800;font-size:0.94rem;">🔄 Play Again</button>
+          <button id="btn-sort-next" class="btn-3d" style="padding:11px 20px;border-radius:14px;background:#10b981;color:#fff;font-weight:800;font-size:0.94rem;">➡️ Next Challenge</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE 3: SHAPE DETECTIVE ==================== -->
+    <section id="mode-quiz" class="section-gap hidden">
+      <div id="quiz-menu" class="card" style="text-align:center;padding:28px 18px;">
+        <div style="font-size:3rem;margin-bottom:6px;">🕵️‍♀️🔍</div>
+        <h2 id="quiz-menu-title" style="font-size:1.8rem;font-weight:800;color:#3730a3;">Shape Detective</h2>
+        <p id="quiz-menu-sub" style="font-weight:700;color:#64748b;margin-top:4px;">Pick your grade level to start solving 3D shape mysteries!</p>
+
+        <div class="level-grid">
+          <button class="level-card lvl-1 btn-3d" data-level="1">
+            <div style="font-size:2rem;margin-bottom:6px;">🌱</div>
+            <div id="lvl1-title" style="font-size:1.35rem;font-weight:800;">Primary 1</div>
+            <div id="lvl1-desc" style="font-size:0.86rem;font-weight:700;opacity:0.92;margin-top:4px;">Identify Solids, Flat vs. Curved &amp; Roll / Slide / Stack</div>
+          </button>
+          <button class="level-card lvl-2 btn-3d" data-level="2">
+            <div style="font-size:2rem;margin-bottom:6px;">🚀</div>
+            <div id="lvl2-title" style="font-size:1.35rem;font-weight:800;">Primary 2</div>
+            <div id="lvl2-desc" style="font-size:0.86rem;font-weight:700;opacity:0.92;margin-top:4px;">Faces, Edges, Vertices, Prisms &amp; Pyramids</div>
+          </button>
+          <button class="level-card lvl-3 btn-3d" data-level="3">
+            <div style="font-size:2rem;margin-bottom:6px;">🏆</div>
+            <div id="lvl3-title" style="font-size:1.35rem;font-weight:800;">Primary 3</div>
+            <div id="lvl3-desc" style="font-size:0.86rem;font-weight:700;opacity:0.92;margin-top:4px;">"Who Am I?" Riddles &amp; Property Comparisons</div>
+          </button>
+        </div>
+      </div>
+
+      <div id="quiz-active" class="section-gap hidden">
+        <div class="card quiz-hud">
+          <button id="btn-quiz-levels" class="btn-3d" style="padding:7px 12px;border-radius:12px;background:#f1f5f9;border:2px solid #cbd5e1;color:#334155;font-weight:800;font-size:0.84rem;">← Levels</button>
+
+          <div style="flex:1;min-width:170px;max-width:420px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;color:#64748b;margin-bottom:4px;">
+              <span id="quiz-lvl-badge">Primary 1</span>
+              <span id="quiz-q-count">Question 1 / 8</span>
+            </div>
+            <div class="progress-track" style="margin-top:0;"><div id="quiz-prog-bar" class="progress-fill" style="width:12%"></div></div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span style="background:#ffedd5;border:2px solid #fdba74;color:#c2410c;padding:5px 11px;border-radius:999px;font-weight:800;font-size:0.84rem;">
+              🔥 <span id="lbl-streak">Streak:</span> <span id="quiz-streak">0</span>
+            </span>
+            <span style="background:#ecfdf5;border:2px solid #6ee7b7;color:#065f46;padding:5px 11px;border-radius:999px;font-weight:800;font-size:0.84rem;">
+              ✅ <span id="quiz-score">0</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="quiz-body">
+            <div id="quiz-stage" class="quiz-stage">
+              <canvas id="quiz-canvas"></canvas>
+              <div id="quiz-mystery-box" class="mystery-overlay hidden">
+                <div style="font-size:3.5rem;">❓</div>
+                <div id="quiz-mystery-lbl" style="font-size:1.1rem;">Who Am I?</div>
+              </div>
+              <div id="quiz-emoji-box" class="mystery-overlay hidden" style="background:linear-gradient(135deg,#f0f9ff,#e0e7ff);color:#1e293b;">
+                <div id="quiz-emoji-char" style="font-size:4.5rem;">🏀</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                <h3 id="quiz-question" style="font-size:1.25rem;font-weight:800;color:#1e293b;line-height:1.35;"></h3>
+                <button id="btn-quiz-hint" class="btn-3d" style="flex-shrink:0;padding:7px 12px;border-radius:12px;background:#fef3c7;border:2px solid #fcd34d;color:#92400e;font-weight:800;font-size:0.82rem;">💡 Hint</button>
+              </div>
+              <div id="quiz-hint-box" class="feedback-banner fb-warn hidden"></div>
+              <div id="quiz-options" class="quiz-opts"></div>
+              <div id="quiz-feedback" class="feedback-banner hidden" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+                <span id="quiz-feedback-txt"></span>
+                <button id="btn-quiz-next" class="btn-3d" style="padding:8px 16px;border-radius:12px;background:#4f46e5;color:#fff;font-weight:800;font-size:0.86rem;">Next ➡️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quiz-summary" class="card hidden" style="text-align:center;max-width:560px;margin:0 auto;border:4px solid #fcd34d;background:linear-gradient(180deg,#fffbeb,#ffffff);padding:28px 20px;">
+        <div id="quiz-sum-stars" style="font-size:3.5rem;margin-bottom:8px;">⭐⭐⭐</div>
+        <h3 id="quiz-sum-title" style="font-size:1.75rem;font-weight:800;color:#3730a3;margin-bottom:8px;">Master Shape Detective!</h3>
+        <p id="quiz-sum-msg" style="font-size:1.02rem;font-weight:700;color:#475569;margin-bottom:20px;"></p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+          <button id="btn-quiz-again" class="btn-3d" style="padding:11px 22px;border-radius:14px;background:#0ea5e9;color:#fff;font-weight:800;font-size:0.94rem;">🔄 Play Again</button>
+          <button id="btn-quiz-other" class="btn-3d" style="padding:11px 22px;border-radius:14px;background:#4f46e5;color:#fff;font-weight:800;font-size:0.94rem;">📚 Choose Another Level</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      /* =====================================================================
+         1. BILINGUAL DICTIONARY (English / Traditional Chinese - HK P1-P3)
+         ===================================================================== */
+      let lang = 'en';
+
+      const I18N = {
+        en: {
+          appTitle: '3D Solid Explorers',
+          appSub: 'Primary 1–3 Math Adventure',
+          tabExplore: 'Explore Lab',
+          tabSort: 'Sorting Factory',
+          tabQuiz: 'Shape Detective',
+          langPill: 'ENG',
+          chooseSolid: 'Choose a 3D Solid to Explore:',
+          dragSpin: 'Drag to spin me around!',
+          hiddenBtn: 'Hidden Edges (Dotted)',
+          edgesBtn: 'Edges & Vertices',
+          resetBtn: 'Reset View',
+          dragHint: '👆 Drag to rotate 3D shape',
+          testTitle: '🧪 Test It! What can it do?',
+          testSub: 'Tap a button to watch!',
+          roll: 'Roll', slide: 'Slide', stack: 'Stack',
+          yes: 'Yes', no: 'No',
+          factCard: '📋 Shape Fact Card',
+          flatFaces: 'Flat Faces', curvedSurfaces: 'Curved Surfaces',
+          edges: 'Edges', vertices: 'Vertices',
+          funFact: '💡 Fun Math Fact', examples: '🌍 Real-Life Examples',
+          sortTitle: '🏭 Sorting Factory',
+          sortSub: 'Drag the rotating 3D solid card into a bin — or simply tap the right bin!',
+          sortedLbl: 'Sorted:', restart: '🔄 Restart',
+          conveyorTip: 'Drag me to a bin, or tap a bin!',
+          sortDoneTitle: 'Factory Shift Complete!',
+          playAgain: '🔄 Play Again', nextCh: '➡️ Next Challenge',
+          sortGreat: function (e) { return '🎉 Great job! ' + e; },
+          sortTry: function (e) { return '🤔 Try again! Hint: ' + e; },
+          sortPerfect: function (s) { return 'Perfect sorting! Zero mistakes — you earned ' + s + ' stars!'; },
+          sortGood: function (s) { return 'Awesome work! You sorted all 7 solids and earned ' + s + ' star' + (s > 1 ? 's' : '') + '!'; },
+          quizTitle: 'Shape Detective',
+          quizSub: 'Pick your grade level to start solving 3D shape mysteries!',
+          p1: 'Primary 1', p1Desc: 'Identify Solids, Flat vs. Curved & Roll / Slide / Stack',
+          p2: 'Primary 2', p2Desc: 'Faces, Edges, Vertices, Prisms & Pyramids',
+          p3: 'Primary 3', p3Desc: '"Who Am I?" Riddles & Property Comparisons',
+          levels: '← Levels',
+          lvlBadge: function (l) { return 'Primary ' + l; },
+          qCount: function (i, t) { return 'Question ' + i + ' / ' + t; },
+          streak: 'Streak:', hint: '💡 Hint',
+          hintPre: function (h) { return '💡 Hint: ' + h; },
+          whoAmI: 'Who Am I?', next: 'Next ➡️', otherLvl: '📚 Choose Another Level',
+          qStreak: function (s) { return '🔥 Amazing! ' + s + ' in a row!'; },
+          qRight: '🎉 Spot on, Detective!',
+          qWrong: function (a) { return 'Nice try! The right answer is "' + a + '".'; },
+          sumTitles: { 3: 'Master Shape Detective!', 2: 'Great Exploring!', 1: 'Good Effort, Explorer!' },
+          sumMsg: function (sc, tot, lvl, st) { return 'You solved ' + sc + ' out of ' + tot + ' Primary ' + lvl + ' mysteries and earned ' + st + ' star' + (st > 1 ? 's' : '') + '!'; }
+        },
+        zh: {
+          appTitle: '立體圖形探險家',
+          appSub: '小一至小三數學大冒險',
+          tabExplore: '探索實驗室',
+          tabSort: '分類工廠',
+          tabQuiz: '圖形小偵探',
+          langPill: '中文',
+          chooseSolid: '選擇一個立體圖形來探索：',
+          dragSpin: '拖曳圖形來旋轉觀察吧！',
+          hiddenBtn: '隱藏的稜 (虛線)',
+          edgesBtn: '稜與頂點',
+          resetBtn: '重設視角',
+          dragHint: '👆 拖曳旋轉立體圖形',
+          testTitle: '🧪 試一試！它能做什麼？',
+          testSub: '點擊按鈕看看效果！',
+          roll: '滾動', slide: '滑動', stack: '堆疊',
+          yes: '可以', no: '不行',
+          factCard: '📋 立體圖形檔案卡',
+          flatFaces: '平面', curvedSurfaces: '曲面',
+          edges: '稜', vertices: '頂點',
+          funFact: '💡 數學小知識', examples: '🌍 生活中的例子',
+          sortTitle: '🏭 分類工廠',
+          sortSub: '把旋轉中的立體圖形卡片拖進分類箱，或直接點擊正確的分類箱！',
+          sortedLbl: '已分類：', restart: '🔄 重新開始',
+          conveyorTip: '拖曳我到分類箱，或直接點擊分類箱！',
+          sortDoneTitle: '分類任務完成！',
+          playAgain: '🔄 再玩一次', nextCh: '➡️ 下一個挑戰',
+          sortGreat: function (e) { return '🎉 做得好！' + e; },
+          sortTry: function (e) { return '🤔 再試試！提示：' + e; },
+          sortPerfect: function (s) { return '滿分表現！零失誤完成分類，獲得 ' + s + ' 顆星星！'; },
+          sortGood: function (s) { return '太棒了！你完成了全部 7 個立體圖形分類，獲得 ' + s + ' 顆星星！'; },
+          quizTitle: '圖形小偵探',
+          quizSub: '選擇你的年級，開始破解立體圖形謎題！',
+          p1: '小一', p1Desc: '認識立體圖形、平面與曲面、滾動/滑動/堆疊',
+          p2: '小二', p2Desc: '數一數面、稜、頂點，認識柱體與錐體',
+          p3: '小三', p3Desc: '「我是誰？」猜謎與多項特徵比較',
+          levels: '← 選擇年級',
+          lvlBadge: function (l) { return '小' + ['一', '二', '三'][l - 1]; },
+          qCount: function (i, t) { return '第 ' + i + ' / ' + t + ' 題'; },
+          streak: '連勝：', hint: '💡 提示',
+          hintPre: function (h) { return '💡 提示：' + h; },
+          whoAmI: '我是誰？', next: '下一題 ➡️', otherLvl: '📚 選擇其他年級',
+          qStreak: function (s) { return '🔥 太厲害了！已經連勝 ' + s + ' 題！'; },
+          qRight: '🎉 答對了，小偵探！',
+          qWrong: function (a) { return '再接再厲！正確答案是「' + a + '」。'; },
+          sumTitles: { 3: '超級立體圖形大偵探！', 2: '探索表現很棒！', 1: '繼續加油，小探險家！' },
+          sumMsg: function (sc, tot, lvl, st) { return '你在小' + ['一', '二', '三'][lvl - 1] + '挑戰中答對了 ' + sc + ' / ' + tot + ' 題，獲得 ' + st + ' 顆星星！'; }
+        }
+      };
+
+      function T() { return I18N[lang]; }
+
+      /* =====================================================================
+         2. 7 PRIMARY 1-3 SOLIDS DATA
+         ===================================================================== */
+      const SOLIDS = {
+        cube: {
+          id: 'cube', name: 'Cube', nameZh: '正方體', color: '#3b82f6',
+          category: 'Prism', categoryZh: '柱體',
+          flatFaces: 6, curvedSurfaces: 0, edges: 12, vertices: 8,
+          canRoll: false, canSlide: true, canStack: true,
+          rollMsg: 'A cube CANNOT roll smoothly because it only has flat square faces!',
+          rollMsgZh: '正方體不能順暢滾動，因為它只有平坦的正方形面！',
+          slideMsg: 'Yes! A cube slides smoothly on any of its 6 flat square faces.',
+          slideMsgZh: '可以！正方體有 6 個平坦的正方形面，能輕鬆滑動。',
+          stackMsg: 'Yes! Cubes stack neatly because their top and bottom faces are flat.',
+          stackMsgZh: '可以！正方體的頂部和底部都是平面，能整齊地堆疊。',
+          fact: 'All 6 faces of a cube are the exact same size and shaped like squares!',
+          factZh: '正方體的 6 個面都是大小完全相同的正方形！',
+          examples: [
+            { e: '🎲', en: 'Dice', zh: '骰子' },
+            { e: '🧊', en: 'Ice Cube', zh: '冰塊' },
+            { e: '🎁', en: 'Gift Box', zh: '禮物盒' },
+            { e: '🧩', en: "Rubik's Cube", zh: '魔術方塊' }
+          ]
+        },
+        cuboid: {
+          id: 'cuboid', name: 'Cuboid', nameZh: '長方體', color: '#10b981',
+          category: 'Prism', categoryZh: '柱體',
+          flatFaces: 6, curvedSurfaces: 0, edges: 12, vertices: 8,
+          canRoll: false, canSlide: true, canStack: true,
+          rollMsg: 'A cuboid CANNOT roll because it has 6 flat faces and no curved surfaces.',
+          rollMsgZh: '長方體不能滾動，因為它有 6 個平面，沒有曲面。',
+          slideMsg: 'Yes! A cuboid slides easily on any of its 6 flat faces.',
+          slideMsgZh: '可以！長方體可以在 6 個平面中的任何一面輕鬆滑動。',
+          stackMsg: 'Yes! Cuboids stack easily like shoeboxes or bricks!',
+          stackMsgZh: '可以！長方體像鞋盒或磚塊一樣，很容易堆疊！',
+          fact: 'A cuboid has 6 flat faces, and opposite faces are matching rectangles!',
+          factZh: '長方體有 6 個平面，相對的兩個面大小相同！',
+          examples: [
+            { e: '📦', en: 'Shoebox', zh: '鞋盒' },
+            { e: '🧱', en: 'Brick', zh: '磚塊' },
+            { e: '📘', en: 'Book', zh: '書本' },
+            { e: '🧻', en: 'Tissue Box', zh: '紙巾盒' }
+          ]
+        },
+        cylinder: {
+          id: 'cylinder', name: 'Cylinder', nameZh: '圓柱', color: '#f59e0b',
+          category: 'Curved', categoryZh: '曲面立體',
+          flatFaces: 2, curvedSurfaces: 1, edges: 2, vertices: 0,
+          canRoll: true, canSlide: true, canStack: true,
+          rollMsg: 'Yes! Lay a cylinder on its curved side and it rolls smoothly!',
+          rollMsgZh: '可以！把圓柱橫放，它的曲面可以順暢滾動！',
+          slideMsg: 'Yes! Stand a cylinder on one of its 2 flat circular faces and it slides!',
+          slideMsgZh: '可以！把圓柱立在平平的圓形底面上，就能輕鬆滑動！',
+          stackMsg: 'Yes! Cylinders stack easily when you place their flat circular faces together!',
+          stackMsgZh: '可以！把圓柱的圓形平面對齊，就能穩穩地堆疊！',
+          fact: 'A cylinder has 2 flat circular faces, 1 curved surface, and 2 curved edges.',
+          factZh: '圓柱有 2 個平平的圓形底面、1 個曲面和 2 條曲稜。',
+          examples: [
+            { e: '🥤', en: 'Soda Can', zh: '汽水罐' },
+            { e: '🥫', en: 'Soup Can', zh: '罐頭' },
+            { e: '🥁', en: 'Drum', zh: '鼓' },
+            { e: '🔋', en: 'Battery', zh: '電池' }
+          ]
+        },
+        cone: {
+          id: 'cone', name: 'Cone', nameZh: '圓錐', color: '#8b5cf6',
+          category: 'Curved', categoryZh: '曲面立體',
+          flatFaces: 1, curvedSurfaces: 1, edges: 1, vertices: 1,
+          canRoll: true, canSlide: true, canStack: false,
+          rollMsg: 'Rolls in a circle on its curved surface! The pointed tip stays in the center.',
+          rollMsgZh: '圓錐會用曲面打圈滾動！尖頂會留在中心。',
+          slideMsg: 'Yes! A cone slides smoothly on its 1 flat circular base.',
+          slideMsgZh: '可以！圓錐可以在 1 個平坦的圓形底面上順暢滑動。',
+          stackMsg: 'Pointed top! Cannot stack another solid on top.',
+          stackMsgZh: '頂部是尖的！不能在上面疊放其他立體。',
+          fact: 'A cone has 1 flat circular face, 1 curved surface, 1 curved edge, and 1 vertex!',
+          factZh: '圓錐有 1 個圓形平面、1 個曲面、1 條曲稜和 1 個尖尖的頂點！',
+          examples: [
+            { e: '🥳', en: 'Party Hat', zh: '派對帽' },
+            { e: '🍦', en: 'Ice Cream Cone', zh: '雪糕筒' },
+            { e: '🚧', en: 'Traffic Cone', zh: '交通雪糕筒' },
+            { e: '🥕', en: 'Carrot Tip', zh: '紅蘿蔔尖' }
+          ]
+        },
+        sphere: {
+          id: 'sphere', name: 'Sphere', nameZh: '球', color: '#f43f5e',
+          category: 'Curved', categoryZh: '曲面立體',
+          flatFaces: 0, curvedSurfaces: 1, edges: 0, vertices: 0,
+          canRoll: true, canSlide: false, canStack: false,
+          rollMsg: 'Yes! A sphere rolls in ANY direction because it is completely round!',
+          rollMsgZh: '可以！球只有 1 個曲面，渾身圓滾滾的，可以向任何方向滾動！',
+          slideMsg: 'Rolls instead of sliding! It has no flat faces.',
+          slideMsgZh: '球沒有平面，只會滾動而不是滑動！',
+          stackMsg: 'Curved all over! Cannot stack.',
+          stackMsgZh: '全是曲面，不能疊放！',
+          fact: 'A sphere has 0 flat faces, 0 edges, and 0 vertices. It is perfectly round!',
+          factZh: '球有 0 個平面、0 條稜和 0 個頂點，是個完美的圓球！',
+          examples: [
+            { e: '🏀', en: 'Basketball', zh: '籃球' },
+            { e: '⚽', en: 'Soccer Ball', zh: '足球' },
+            { e: '🌍', en: 'Globe', zh: '地球儀' },
+            { e: '🍊', en: 'Orange', zh: '橙子' }
+          ]
+        },
+        prism: {
+          id: 'prism', name: 'Triangular Prism', nameZh: '三角柱', color: '#06b6d4',
+          category: 'Prism', categoryZh: '柱體',
+          flatFaces: 5, curvedSurfaces: 0, edges: 9, vertices: 6,
+          canRoll: false, canSlide: true, canStack: true,
+          rollMsg: 'A triangular prism CANNOT roll because all 5 of its faces are flat.',
+          rollMsgZh: '三角柱不能滾動，因為它的 5 個面全部都是平面。',
+          slideMsg: 'Yes! It slides easily on its flat rectangular or triangular faces.',
+          slideMsgZh: '可以！它可以在平坦的長方形或三角形面上輕鬆滑動。',
+          stackMsg: 'Yes! Stand it upright on its flat triangle base and you can stack another one on top!',
+          stackMsgZh: '可以！把三角柱立在平平的三角形底面上，就能堆疊另一個！',
+          fact: 'A triangular prism has 2 flat triangular ends and 3 flat rectangular sides!',
+          factZh: '三角柱有 2 個相同的三角形底面和 3 個長方形側面！',
+          examples: [
+            { e: '⛺', en: 'Camping Tent', zh: '露營帳篷' },
+            { e: '🍫', en: 'Toblerone Bar', zh: '三角朱古力' },
+            { e: '🧀', en: 'Cheese Wedge', zh: '芝士塊' },
+            { e: '🏠', en: 'House Roof', zh: '屋頂' }
+          ]
+        },
+        pyramid: {
+          id: 'pyramid', name: 'Square Pyramid', nameZh: '四角錐', color: '#ec4899',
+          category: 'Pyramid', categoryZh: '錐體',
+          flatFaces: 5, curvedSurfaces: 0, edges: 8, vertices: 5,
+          canRoll: false, canSlide: true, canStack: false,
+          rollMsg: 'A square pyramid CANNOT roll because all 5 of its faces are flat!',
+          rollMsgZh: '四角錐不能滾動，因為它的 5 個面全部都是平面！',
+          slideMsg: 'Yes! It slides smoothly on its flat square base.',
+          slideMsgZh: '可以！它可以在平坦的正方形底面上順暢滑動。',
+          stackMsg: 'Nope! You CANNOT stack another solid on top because it comes to a sharp point!',
+          stackMsgZh: '不行！四角錐的頂部是尖尖的頂點，沒辦法在上面堆疊其他圖形！',
+          fact: 'A square pyramid has 1 flat square base and 4 triangular faces meeting at a point!',
+          factZh: '四角錐有 1 個正方形底面和 4 個三角形側面，側面相交於一個頂點！',
+          examples: [
+            { e: '🏜️', en: 'Egyptian Pyramid', zh: '埃及金字塔' },
+            { e: '⛺', en: 'Pyramid Tent', zh: '金字塔帳篷' },
+            { e: '🏛️', en: 'Louvre Glass', zh: '羅浮宮玻璃' },
+            { e: '💎', en: 'Gem Top', zh: '寶石尖頂' }
+          ]
+        }
+      };
+
+      const SOLID_KEYS = ['cube', 'cuboid', 'cylinder', 'cone', 'sphere', 'prism', 'pyramid'];
+
+      function sName(id) { return lang === 'en' ? SOLIDS[id].name : SOLIDS[id].nameZh; }
+
+      function getSolidSVG(id, size) {
+        const s = size || 38;
+        const map = {
+          cube: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><polygon points="50,12 86,30 50,48 14,30" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/><polygon points="14,30 50,48 50,88 14,70" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/><polygon points="86,30 50,48 50,88 86,70" fill="#2563eb" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/></svg>',
+          cuboid: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><polygon points="36,18 90,34 64,52 10,36" fill="#6ee7b7" stroke="#064e3b" stroke-width="3" stroke-linejoin="round"/><polygon points="10,36 64,52 64,82 10,66" fill="#10b981" stroke="#064e3b" stroke-width="3" stroke-linejoin="round"/><polygon points="90,34 64,52 64,82 90,64" fill="#059669" stroke="#064e3b" stroke-width="3" stroke-linejoin="round"/></svg>',
+          cylinder: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><path d="M22,26 L22,74 A28,12 0 0,0 78,74 L78,26 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/><ellipse cx="50" cy="26" rx="28" ry="12" fill="#fcd34d" stroke="#78350f" stroke-width="3"/></svg>',
+          cone: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><path d="M50,12 L18,76 A32,12 0 0,0 82,76 Z" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3" stroke-linejoin="round"/><ellipse cx="50" cy="76" rx="32" ry="12" fill="#a78bfa" stroke="#4c1d95" stroke-width="3" opacity="0.5"/></svg>',
+          sphere: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#f43f5e" stroke="#881337" stroke-width="3"/><ellipse cx="37" cy="34" rx="11" ry="7" fill="rgba(255,255,255,0.45)" transform="rotate(-25 37 34)"/></svg>',
+          prism: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><polygon points="32,20 78,26 90,70 48,78" fill="#06b6d4" stroke="#164e63" stroke-width="3" stroke-linejoin="round"/><polygon points="32,20 12,72 48,78" fill="#67e8f9" stroke="#164e63" stroke-width="3" stroke-linejoin="round"/></svg>',
+          pyramid: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100"><polygon points="50,12 14,72 54,86" fill="#f472b6" stroke="#831843" stroke-width="3" stroke-linejoin="round"/><polygon points="50,12 86,68 54,86" fill="#db2777" stroke="#831843" stroke-width="3" stroke-linejoin="round"/></svg>'
+        };
+        return map[id] || '';
+      }
+
+      /* =====================================================================
+         3. SAFE WEB AUDIO ENGINE
+         ===================================================================== */
+      let audioCtx = null;
+      let isMuted = false;
+
+      function playSound(type) {
+        if (isMuted) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          const now = audioCtx.currentTime;
+          const beep = function (freq, start, dur, wave, vol) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = wave || 'sine';
+            osc.frequency.setValueAtTime(freq, now + start);
+            gain.gain.setValueAtTime(vol || 0.12, now + start);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + start);
+            osc.stop(now + start + dur + 0.02);
+          };
+          if (type === 'click') beep(540, 0, 0.06, 'sine', 0.1);
+          else if (type === 'success') {
+            beep(523.25, 0, 0.14, 'triangle', 0.14);
+            beep(659.25, 0.08, 0.14, 'triangle', 0.14);
+            beep(783.99, 0.16, 0.2, 'triangle', 0.14);
+          } else if (type === 'wrong') {
+            beep(230, 0, 0.12, 'sawtooth', 0.06);
+            beep(175, 0.1, 0.16, 'sawtooth', 0.06);
+          } else if (type === 'fanfare') {
+            [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+              beep(f, i * 0.1, 0.25, 'triangle', 0.15);
+            });
+          }
+        } catch (e) { /* safe fallback */ }
+      }
+
+      /* =====================================================================
+         4. CONFETTI ENGINE
+         ===================================================================== */
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+      let confettiList = [];
+
+      function resizeConfetti() {
+        if (!confettiCanvas) return;
+        confettiCanvas.width = Math.max(window.innerWidth || 800, 300);
+        confettiCanvas.height = Math.max(window.innerHeight || 600, 300);
+      }
+      window.addEventListener('resize', resizeConfetti);
+      resizeConfetti();
+
+      function launchConfetti(count) {
+        if (!confettiCanvas) return;
+        resizeConfetti();
+        const colors = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+        const n = count || 65;
+        for (let i = 0; i < n; i++) {
+          confettiList.push({
+            x: Math.random() * confettiCanvas.width,
+            y: -15 - Math.random() * 100,
+            w: 7 + Math.random() * 6,
+            h: 5 + Math.random() * 5,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: 2.5 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.2,
+            c: colors[i % colors.length]
+          });
+        }
+      }
+
+      function updateConfetti() {
+        if (!confettiCtx || confettiList.length === 0) return;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        for (let i = 0; i < confettiList.length; i++) {
+          const p = confettiList[i];
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.c;
+          confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          confettiCtx.restore();
+        }
+        confettiList = confettiList.filter(function (p) { return p.y < confettiCanvas.height + 25; });
+        if (confettiList.length === 0) {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      /* =====================================================================
+         5. CUSTOM 2D-CANVAS 3D RENDERER WITH DOTTED UNSEEN EDGES
+         ===================================================================== */
+      function hexToRgb(hex) {
+        const n = parseInt(hex.replace('#', ''), 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+
+      function shadeColor(rgb, factor, alpha) {
+        const c = function (v) { return Math.max(0, Math.min(255, Math.round(v))); };
+        const r = c(rgb.r * factor), g = c(rgb.g * factor), b = c(rgb.b * factor);
+        return alpha !== undefined ? 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')' : 'rgb(' + r + ',' + g + ',' + b + ')';
+      }
+
+      function buildMesh(id) {
+        let mesh;
+        if (id === 'cube') {
+          const s = 1.05;
+          mesh = {
+            verts: [
+              { x: -s, y: -s, z: -s }, { x: s, y: -s, z: -s }, { x: s, y: s, z: -s }, { x: -s, y: s, z: -s },
+              { x: -s, y: -s, z: s },  { x: s, y: -s, z: s },  { x: s, y: s, z: s },  { x: -s, y: s, z: s }
+            ],
+            faces: [[0,3,2,1],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,4,7,3]],
+            vertexDots: [0,1,2,3,4,5,6,7]
+          };
+        } else if (id === 'cuboid') {
+          const wx = 1.45, wy = 0.85, wz = 0.85;
+          mesh = {
+            verts: [
+              { x: -wx, y: -wy, z: -wz }, { x: wx, y: -wy, z: -wz }, { x: wx, y: wy, z: -wz }, { x: -wx, y: wy, z: -wz },
+              { x: -wx, y: -wy, z: wz },  { x: wx, y: -wy, z: wz },  { x: wx, y: wy, z: wz },  { x: -wx, y: wy, z: wz }
+            ],
+            faces: [[0,3,2,1],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,4,7,3]],
+            vertexDots: [0,1,2,3,4,5,6,7]
+          };
+        } else if (id === 'pyramid') {
+          const b = 1.15, y0 = -0.95, y1 = 1.15;
+          mesh = {
+            verts: [
+              { x: -b, y: y0, z: -b }, { x: b, y: y0, z: -b },
+              { x: b, y: y0, z: b },   { x: -b, y: y0, z: b },
+              { x: 0, y: y1, z: 0 }
+            ],
+            faces: [[0,1,2,3],[0,4,1],[1,4,2],[2,4,3],[3,4,0]],
+            vertexDots: [0,1,2,3,4]
+          };
+        } else if (id === 'prism') {
+          const r = 1.1, h = 1.05;
+          const verts = [];
+          for (let i = 0; i < 3; i++) {
+            const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+            verts.push({ x: Math.cos(a) * r, y: -h, z: Math.sin(a) * r });
+          }
+          for (let i = 0; i < 3; i++) {
+            const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+            verts.push({ x: Math.cos(a) * r, y: h, z: Math.sin(a) * r });
+          }
+          mesh = {
+            verts: verts,
+            faces: [[0,1,2],[3,5,4],[0,3,4,1],[1,4,5,2],[2,5,3,0]],
+            vertexDots: [0,1,2,3,4,5]
+          };
+        } else if (id === 'cylinder') {
+          const segs = 44, r = 0.98, h = 1.05;
+          const verts = [], topFace = [], botFace = [];
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            verts.push({ x: Math.cos(a) * r, y: -h, z: Math.sin(a) * r });
+            botFace.push(i);
+          }
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            verts.push({ x: Math.cos(a) * r, y: h, z: Math.sin(a) * r });
+            topFace.unshift(segs + i);
+          }
+          const faces = [botFace, topFace];
+          for (let i = 0; i < segs; i++) {
+            const next = (i + 1) % segs;
+            faces.push([i, segs + i, segs + next, next]);
+          }
+          mesh = { verts: verts, faces: faces, vertexDots: [], curved: true, ringSegs: segs, capCount: 2 };
+        } else if (id === 'cone') {
+          const segs = 44, r = 1.12, y0 = -1.0, y1 = 1.15;
+          const verts = [], baseFace = [];
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            verts.push({ x: Math.cos(a) * r, y: y0, z: Math.sin(a) * r });
+            baseFace.push(i);
+          }
+          const apexIdx = segs;
+          verts.push({ x: 0, y: y1, z: 0 });
+          const faces = [baseFace];
+          for (let i = 0; i < segs; i++) {
+            const next = (i + 1) % segs;
+            faces.push([i, apexIdx, next]);
+          }
+          mesh = { verts: verts, faces: faces, vertexDots: [apexIdx], curved: true, ringSegs: segs, capCount: 1, apexIdx: apexIdx };
+        } else {
+          return { verts: [], faces: [], edges: [], vertexDots: [], isSphere: true };
+        }
+
+        // Normalize outward winding from centroid
+        let cx = 0, cy = 0, cz = 0;
+        mesh.verts.forEach(function (v) { cx += v.x; cy += v.y; cz += v.z; });
+        cx /= mesh.verts.length; cy /= mesh.verts.length; cz /= mesh.verts.length;
+
+        mesh.faces.forEach(function (f) {
+          let fx = 0, fy = 0, fz = 0;
+          f.forEach(function (idx) { fx += mesh.verts[idx].x; fy += mesh.verts[idx].y; fz += mesh.verts[idx].z; });
+          fx = fx / f.length - cx; fy = fy / f.length - cy; fz = fz / f.length - cz;
+          const v0 = mesh.verts[f[0]], v1 = mesh.verts[f[1]], v2 = mesh.verts[f[2]];
+          const ux = v1.x - v0.x, uy = v1.y - v0.y, uz = v1.z - v0.z;
+          const vx = v2.x - v0.x, vy = v2.y - v0.y, vz = v2.z - v0.z;
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          if (nx * fx + ny * fy + nz * fz < 0) f.reverse();
+        });
+
+        mesh.edges = [];
+        if (!mesh.curved) {
+          const map = new Map();
+          mesh.faces.forEach(function (f, fi) {
+            for (let i = 0; i < f.length; i++) {
+              const a = f[i], b = f[(i + 1) % f.length];
+              const key = a < b ? a + '_' + b : b + '_' + a;
+              if (!map.has(key)) map.set(key, { a: a, b: b, f1: fi, f2: -1 });
+              else map.get(key).f2 = fi;
+            }
+          });
+          mesh.edges = Array.from(map.values());
+        }
+        return mesh;
+      }
+
+      const MESH_CACHE = {};
+      SOLID_KEYS.forEach(function (k) { MESH_CACHE[k] = buildMesh(k); });
+
+      function rotatePoint(p, rx, ry, rz) {
+        const y1 = p.y * Math.cos(rx) - p.z * Math.sin(rx);
+        const z1 = p.y * Math.sin(rx) + p.z * Math.cos(rx);
+        const x1 = p.x;
+        const x2 = x1 * Math.cos(ry) + z1 * Math.sin(ry);
+        const z2 = -x1 * Math.sin(ry) + z1 * Math.cos(ry);
+        const y2 = y1;
+        const x3 = x2 * Math.cos(rz) - y2 * Math.sin(rz);
+        const y3 = x2 * Math.sin(rz) + y2 * Math.cos(rz);
+        return { x: x3, y: y3, z: z2 };
+      }
+
+      function drawDashedStroke(ctx, drawPathFn) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        drawPathFn();
+        ctx.stroke();
+
+        ctx.lineWidth = 1.9;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.beginPath();
+        drawPathFn();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      function drawSolid3D(ctx, id, cx, cy, scale, rx, ry, rz, highlightEdges, showHidden, customTransform) {
+        const solid = SOLIDS[id];
+        if (!solid) return;
+        const rgb = hexToRgb(solid.color);
+        const mesh = MESH_CACHE[id];
+        const safeScale = Math.max(10, scale);
+        const fov = 5.5;
+        const camZ = fov / 0.45;
+        const transformPt = customTransform || function (p) { return rotatePoint(p, rx, ry, rz); };
+
+        // Sphere
+        if (mesh.isSphere) {
+          const rad = Math.max(0.5, safeScale * 1.15);
+          const grad = ctx.createRadialGradient(cx - rad * 0.32, cy - rad * 0.32, Math.max(0.5, rad * 0.1), cx, cy, rad);
+          grad.addColorStop(0, shadeColor(rgb, 1.45));
+          grad.addColorStop(0.55, solid.color);
+          grad.addColorStop(1, shadeColor(rgb, 0.55));
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.setLineDash([]);
+          ctx.lineWidth = highlightEdges ? 3 : 2;
+          ctx.strokeStyle = highlightEdges ? '#fef08a' : shadeColor(rgb, 0.45);
+          ctx.stroke();
+
+          if (showHidden || highlightEdges) {
+            const segs = 44;
+            const pts = [];
+            for (let i = 0; i <= segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              const rp = transformPt({ x: Math.cos(a) * 1.15, y: 0, z: Math.sin(a) * 1.15 });
+              pts.push({ sx: cx + rp.x * safeScale, sy: cy - rp.y * safeScale, z: rp.z });
+            }
+            if (showHidden) {
+              drawDashedStroke(ctx, function () {
+                for (let i = 0; i < segs; i++) {
+                  if ((pts[i].z + pts[i + 1].z) * 0.5 < 0) {
+                    ctx.moveTo(pts[i].sx, pts[i].sy);
+                    ctx.lineTo(pts[i + 1].sx, pts[i + 1].sy);
+                  }
+                }
+              });
+            }
+            ctx.setLineDash([]);
+            ctx.lineWidth = highlightEdges ? 2.4 : 1.7;
+            ctx.strokeStyle = highlightEdges ? 'rgba(254, 240, 138, 0.92)' : 'rgba(255, 255, 255, 0.72)';
+            ctx.beginPath();
+            for (let i = 0; i < segs; i++) {
+              if ((pts[i].z + pts[i + 1].z) * 0.5 >= 0) {
+                ctx.moveTo(pts[i].sx, pts[i].sy);
+                ctx.lineTo(pts[i + 1].sx, pts[i + 1].sy);
+              }
+            }
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+          return;
+        }
+
+        // Project vertices
+        const tVerts = mesh.verts.map(function (v) {
+          const rp = transformPt(v);
+          const persp = fov / (fov - rp.z * 0.45);
+          return { x: rp.x, y: rp.y, z: rp.z, sx: cx + rp.x * safeScale * persp, sy: cy - rp.y * safeScale * persp };
+        });
+
+        const light = { x: -0.45, y: 0.65, z: 0.62 };
+        const faceFront = new Array(mesh.faces.length);
+        const faceList = [];
+
+        for (let i = 0; i < mesh.faces.length; i++) {
+          const f = mesh.faces[i];
+          let ax = 0, ay = 0, az = 0;
+          for (let j = 0; j < f.length; j++) { ax += tVerts[f[j]].x; ay += tVerts[f[j]].y; az += tVerts[f[j]].z; }
+          ax /= f.length; ay /= f.length; az /= f.length;
+
+          const v0 = tVerts[f[0]], v1 = tVerts[f[1]], v2 = tVerts[f[2]];
+          const ux = v1.x - v0.x, uy = v1.y - v0.y, uz = v1.z - v0.z;
+          const vx = v2.x - v0.x, vy = v2.y - v0.y, vz = v2.z - v0.z;
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const len = Math.hypot(nx, ny, nz) || 1;
+          nx /= len; ny /= len; nz /= len;
+
+          const isFront = (nx * -ax + ny * -ay + nz * (camZ - az)) > 0;
+          faceFront[i] = isFront;
+
+          const dot = Math.max(0, nx * light.x + ny * light.y + nz * light.z);
+          const shade = 0.64 + dot * 0.52;
+          if (isFront) faceList.push({ f: f, az: az, shade: shade, isCap: mesh.curved && i < mesh.capCount });
+        }
+
+        faceList.sort(function (a, b) { return a.az - b.az; });
+
+        // 1. Shaded front faces
+        ctx.setLineDash([]);
+        const faceAlpha = (!mesh.curved && showHidden) ? 0.88 : 1.0;
+        for (let i = 0; i < faceList.length; i++) {
+          const item = faceList[i], f = item.f;
+          ctx.beginPath();
+          ctx.moveTo(tVerts[f[0]].sx, tVerts[f[0]].sy);
+          for (let j = 1; j < f.length; j++) ctx.lineTo(tVerts[f[j]].sx, tVerts[f[j]].sy);
+          ctx.closePath();
+          ctx.fillStyle = shadeColor(rgb, item.shade, faceAlpha);
+          ctx.fill();
+          if (mesh.curved && !item.isCap) {
+            ctx.lineWidth = 0.9;
+            ctx.strokeStyle = shadeColor(rgb, item.shade);
+            ctx.stroke();
+          }
+        }
+
+        // 2. Hidden dotted edges & visible solid edges
+        if (!mesh.curved) {
+          if (showHidden) {
+            drawDashedStroke(ctx, function () {
+              for (let i = 0; i < mesh.edges.length; i++) {
+                const e = mesh.edges[i];
+                if (!faceFront[e.f1] && (e.f2 === -1 || !faceFront[e.f2])) {
+                  ctx.moveTo(tVerts[e.a].sx, tVerts[e.a].sy);
+                  ctx.lineTo(tVerts[e.b].sx, tVerts[e.b].sy);
+                }
+              }
+            });
+          }
+          ctx.setLineDash([]);
+          ctx.lineWidth = highlightEdges ? 3 : 1.8;
+          ctx.strokeStyle = highlightEdges ? '#fef08a' : shadeColor(rgb, 0.42);
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          for (let i = 0; i < mesh.edges.length; i++) {
+            const e = mesh.edges[i];
+            if (faceFront[e.f1] || (e.f2 !== -1 && faceFront[e.f2])) {
+              ctx.moveTo(tVerts[e.a].sx, tVerts[e.a].sy);
+              ctx.lineTo(tVerts[e.b].sx, tVerts[e.b].sy);
+            }
+          }
+          ctx.stroke();
+        } else {
+          const segs = mesh.ringSegs;
+          const rimColor = highlightEdges ? '#fef08a' : shadeColor(rgb, 0.42);
+          const rimWidth = highlightEdges ? 3 : 1.8;
+
+          const drawRim = function (capIdx, offset) {
+            if (faceFront[capIdx]) {
+              ctx.setLineDash([]);
+              ctx.lineWidth = rimWidth;
+              ctx.strokeStyle = rimColor;
+              ctx.beginPath();
+              for (let i = 0; i < segs; i++) {
+                const p = tVerts[offset + i];
+                if (i === 0) ctx.moveTo(p.sx, p.sy);
+                else ctx.lineTo(p.sx, p.sy);
+              }
+              ctx.closePath();
+              ctx.stroke();
+            } else {
+              const sideFront = function (i) { return faceFront[mesh.capCount + i]; };
+              if (showHidden) {
+                drawDashedStroke(ctx, function () {
+                  for (let i = 0; i < segs; i++) {
+                    if (!sideFront(i)) {
+                      const p1 = tVerts[offset + i], p2 = tVerts[offset + ((i + 1) % segs)];
+                      ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+                    }
+                  }
+                });
+              }
+              ctx.setLineDash([]);
+              ctx.lineWidth = rimWidth;
+              ctx.strokeStyle = rimColor;
+              ctx.beginPath();
+              for (let i = 0; i < segs; i++) {
+                if (sideFront(i)) {
+                  const p1 = tVerts[offset + i], p2 = tVerts[offset + ((i + 1) % segs)];
+                  ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+                }
+              }
+              ctx.stroke();
+            }
+          };
+
+          drawRim(0, 0);
+          if (id === 'cylinder') drawRim(1, segs);
+
+          // Outer silhouette tangent lines
+          ctx.setLineDash([]);
+          ctx.lineWidth = rimWidth;
+          ctx.strokeStyle = rimColor;
+          ctx.beginPath();
+          for (let i = 0; i < segs; i++) {
+            const prev = (i - 1 + segs) % segs;
+            if (faceFront[mesh.capCount + i] !== faceFront[mesh.capCount + prev]) {
+              const pBot = tVerts[i];
+              const pTop = id === 'cylinder' ? tVerts[segs + i] : tVerts[mesh.apexIdx];
+              ctx.moveTo(pBot.sx, pBot.sy);
+              ctx.lineTo(pTop.sx, pTop.sy);
+            }
+          }
+          ctx.stroke();
+        }
+
+        // 3. Glowing vertex dots
+        ctx.setLineDash([]);
+        if (highlightEdges && mesh.vertexDots.length > 0) {
+          for (let i = 0; i < mesh.vertexDots.length; i++) {
+            const v = tVerts[mesh.vertexDots[i]];
+            ctx.beginPath();
+            ctx.arc(v.sx, v.sy, Math.max(0.5, 6.2), 0, Math.PI * 2);
+            ctx.fillStyle = '#facc15';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#854d0e';
+            ctx.stroke();
+          }
+        }
+        ctx.setLineDash([]);
+      }
+
+      function setupSafeCanvas(stageEl, canvasEl) {
+        const w = Math.max(stageEl.clientWidth || 360, 220);
+        const h = Math.max(stageEl.clientHeight || 280, 220);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+        if (canvasEl.width !== tw || canvasEl.height !== th) {
+          canvasEl.width = tw;
+          canvasEl.height = th;
+        }
+        const ctx = canvasEl.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        return { ctx: ctx, w: w, h: h };
+      }
+
+      /* =====================================================================
+         6. GLOBAL STATE
+         ===================================================================== */
+      let totalStars = 0;
+      let currentMode = 'explore';
+
+      // Explore state
+      let currentSolidId = 'cube';
+      let showHiddenEdges = true;
+      let showEdges = false;
+      let expRotX = 0.35, expRotY = 0.55;
+      let expDragging = false, expLast = { x: 0, y: 0 };
+      let actionAnim = null;
+
+      // Sort state
+      let sortChIdx = 0;
+      let sortQueue = [];
+      let sortBinsData = {};
+      let sortMistakes = 0;
+      let sortRotY = 0.4;
+
+      // Quiz state
+      let quizLevel = 1;
+      let quizQuestions = [];
+      let quizIdx = 0;
+      let quizScore = 0;
+      let quizStreak = 0;
+      let quizAnswered = false;
+      let quizOptOrder = [];
+      let quizRotX = 0.3, quizRotY = 0.45;
+      let quizDragging = false, quizLast = { x: 0, y: 0 };
+
+      function addStars(n) {
+        totalStars += n;
+        document.getElementById('total-stars').textContent = String(totalStars);
+      }
+
+      function switchMode(mode) {
+        playSound('click');
+        currentMode = mode;
+        ['explore', 'sort', 'quiz'].forEach(function (m) {
+          document.getElementById('mode-' + m).classList.toggle('hidden', m !== mode);
+          document.getElementById('tab-' + m).classList.toggle('active', m === mode);
+        });
+        if (mode === 'sort' && sortQueue.length === 0 && Object.keys(sortBinsData).length === 0) {
+          loadSortChallenge(0);
+        }
+      }
+
+      /* =====================================================================
+         7. MODE 1: EXPLORE LAB
+         ===================================================================== */
+      function renderSolidSelector() {
+        document.getElementById('solid-selector').innerHTML = SOLID_KEYS.map(function (id) {
+          return '<button class="solid-btn btn-3d ' + (id === currentSolidId ? 'active' : '') + '" data-solid="' + id + '">' +
+            getSolidSVG(id, 38) + '<span>' + sName(id) + '</span></button>';
+        }).join('');
+      }
+
+      function updateFactCard() {
+        const s = SOLIDS[currentSolidId], t = T();
+        document.getElementById('explore-name').textContent = sName(currentSolidId);
+        document.getElementById('explore-sub').textContent = t.dragSpin;
+        document.getElementById('prop-family').textContent = lang === 'en' ? s.category : s.categoryZh;
+        document.getElementById('prop-flat').textContent = String(s.flatFaces);
+        document.getElementById('prop-curved').textContent = String(s.curvedSurfaces);
+        document.getElementById('prop-edges').textContent = String(s.edges);
+        document.getElementById('prop-vertices').textContent = String(s.vertices);
+        document.getElementById('prop-fact').textContent = lang === 'en' ? s.fact : s.factZh;
+
+        document.getElementById('ability-badges').innerHTML = [
+          { lbl: t.roll, ok: s.canRoll },
+          { lbl: t.slide, ok: s.canSlide },
+          { lbl: t.stack, ok: s.canStack }
+        ].map(function (ab) {
+          return '<div class="ability-badge ' + (ab.ok ? 'ab-yes' : 'ab-no') + '">' +
+            (ab.ok ? '✅' : '❌') + ' ' + ab.lbl + ': ' + (ab.ok ? t.yes : t.no) + '</div>';
+        }).join('');
+
+        document.getElementById('prop-examples').innerHTML = s.examples.map(function (ex) {
+          return '<div class="ex-item"><span style="font-size:1.25rem;">' + ex.e + '</span><span>' + (lang === 'en' ? ex.en : ex.zh) + '</span></div>';
+        }).join('');
+      }
+
+      function selectSolid(id) {
+        playSound('click');
+        currentSolidId = id;
+        actionAnim = null;
+        document.getElementById('explore-feedback').classList.add('hidden');
+        renderSolidSelector();
+        updateFactCard();
+      }
+
+      function runActionTest(type) {
+        const s = SOLIDS[currentSolidId];
+        const canDo = type === 'roll' ? s.canRoll : (type === 'slide' ? s.canSlide : s.canStack);
+        const msg = lang === 'en'
+          ? (type === 'roll' ? s.rollMsg : (type === 'slide' ? s.slideMsg : s.stackMsg))
+          : (type === 'roll' ? s.rollMsgZh : (type === 'slide' ? s.slideMsgZh : s.stackMsgZh));
+
+        playSound(canDo ? 'success' : 'wrong');
+        const fb = document.getElementById('explore-feedback');
+        fb.classList.remove('hidden', 'fb-ok', 'fb-no');
+        fb.classList.add(canDo ? 'fb-ok' : 'fb-no');
+        fb.textContent = (canDo ? '✅ ' : '❌ ') + msg;
+        actionAnim = { type: type, canDo: canDo, t: 0, dur: 2.2 };
+      }
+
+      function drawExploreFrame() {
+        const stage = document.getElementById('explore-stage');
+        const canvas = document.getElementById('explore-canvas');
+        const res = setupSafeCanvas(stage, canvas);
+        const ctx = res.ctx, w = res.w, h = res.h;
+
+        const floorY = h * 0.78;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(20, floorY); ctx.lineTo(w - 20, floorY);
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.28)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        const scale = Math.min(w, h) * 0.24;
+
+        if (actionAnim) {
+          actionAnim.t += 0.016;
+          const p = Math.min(actionAnim.t / actionAnim.dur, 1);
+
+          if (actionAnim.type === 'roll') {
+            if (currentSolidId === 'cone') {
+              // Cone rolling accurately on its curved surface in a circle around its fixed apex
+              const R = 1.12, y0 = -1.0, y1 = 1.15, H = y1 - y0;
+              const alpha = Math.atan2(R, H);
+              const slantHeight = Math.hypot(R, H);
+              const camPitch = 0.44;
+              const fov = 5.5;
+              const coneScale = Math.min(w, h) * 0.165;
+              const floorCx = w * 0.5;
+              const floorCy = h * 0.64;
+
+              const projectFloor = function (wx, wy, wz) {
+                const rp = rotatePoint({ x: wx, y: wy, z: wz }, camPitch, 0, 0);
+                const persp = fov / (fov - rp.z * 0.45);
+                return { sx: floorCx + rp.x * coneScale * persp, sy: floorCy - rp.y * coneScale * persp };
+              };
+
+              // Draw 3D projected floor plane ellipse & dashed circular rolling path
+              ctx.save();
+              ctx.beginPath();
+              const pathSegs = 64;
+              for (let i = 0; i <= pathSegs; i++) {
+                const a = (i / pathSegs) * Math.PI * 2;
+                const pt = projectFloor(Math.cos(a) * slantHeight, 0, Math.sin(a) * slantHeight);
+                if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+                else ctx.lineTo(pt.sx, pt.sy);
+              }
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(139, 92, 246, 0.08)';
+              ctx.fill();
+              ctx.setLineDash([7, 6]);
+              ctx.lineWidth = 2.4;
+              ctx.strokeStyle = 'rgba(124, 58, 237, 0.58)';
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              // Draw fixed apex pivot dot at center of circle
+              const apexPt = projectFloor(0, 0, 0);
+              ctx.beginPath();
+              ctx.arc(apexPt.sx, apexPt.sy, 4.5, 0, Math.PI * 2);
+              ctx.fillStyle = '#7c3aed';
+              ctx.fill();
+              ctx.restore();
+
+              // Phase 1 (0..0.18): smoothly tilt cone onto its curved surface; Phase 2 (0.18..1): roll in a full circle
+              const tiltPhase = Math.min(1, p / 0.18);
+              const easeTilt = tiltPhase * tiltPhase * (3 - 2 * tiltPhase);
+              const phi = easeTilt * (Math.PI / 2 + alpha);
+              const yLift = (1 - easeTilt) * H;
+              const orbitPhase = p > 0.18 ? (p - 0.18) / 0.82 : 0;
+              const theta = orbitPhase * Math.PI * 2;
+              const spinAngle = theta * (slantHeight / R);
+
+              const coneTransform = function (v) {
+                // 1. Shift so apex is at origin
+                const x0 = v.x, yRel = v.y - y1, z0 = v.z;
+                // 2. Spin around cone's own symmetry axis (no-slip rolling)
+                const xs = x0 * Math.cos(spinAngle) + z0 * Math.sin(spinAngle);
+                const zs = -x0 * Math.sin(spinAngle) + z0 * Math.cos(spinAngle);
+                const ys = yRel;
+                // 3. Tilt around Z so bottommost generator lies flat on y = 0
+                const xt = xs * Math.cos(phi) - ys * Math.sin(phi);
+                const yt = xs * Math.sin(phi) + ys * Math.cos(phi) + yLift;
+                const zt = zs;
+                // 4. Orbit around vertical Y axis through the fixed apex
+                const xo = xt * Math.cos(theta) + zt * Math.sin(theta);
+                const zo = -xt * Math.sin(theta) + zt * Math.cos(theta);
+                const yo = yt;
+                // 5. Apply camera pitch to view the 3D floor plane
+                return rotatePoint({ x: xo, y: yo, z: zo }, camPitch, 0, 0);
+              };
+
+              drawSolid3D(ctx, 'cone', floorCx, floorCy, coneScale, 0, 0, 0, showEdges, showHiddenEdges, coneTransform);
+            } else if (currentSolidId === 'cylinder') {
+              // Cylinder lies horizontally on its curved surface and rolls in a straight line with no-slip spin
+              const cylScale = scale * 0.85;
+              const R = 0.98;
+              const baseY = floorY - cylScale * R;
+              const travel = w * 0.56;
+              const dx = Math.sin(p * Math.PI) * travel;
+              const x = w * 0.22 + dx;
+              const spinZ = -(dx / (cylScale * R));
+              const cylTransform = function (v) {
+                // Tilt cylinder onto its curved side (axis along Z) then spin around Z
+                const p1 = rotatePoint(v, Math.PI / 2, 0, 0);
+                const p2 = rotatePoint(p1, 0, 0, spinZ);
+                return rotatePoint(p2, 0.22, 0.35, 0);
+              };
+              drawSolid3D(ctx, 'cylinder', x, baseY, cylScale, 0, 0, 0, showEdges, showHiddenEdges, cylTransform);
+            } else if (currentSolidId === 'sphere') {
+              // Sphere rolls smoothly along the floor in a straight line
+              const sphScale = scale * 0.85;
+              const R = 1.15;
+              const baseY = floorY - sphScale * R;
+              const dx = Math.sin(p * Math.PI) * (w * 0.56);
+              const x = w * 0.22 + dx;
+              const spinZ = -(dx / (sphScale * R));
+              drawSolid3D(ctx, 'sphere', x, baseY, sphScale, 0.2, 0.3, spinZ, showEdges, showHiddenEdges);
+            } else {
+              // Polyhedra rock/wobble on their flat base and settle back
+              const baseY = floorY - scale * 1.05;
+              const wob = Math.sin(p * Math.PI * 6) * 0.22 * (1 - p);
+              drawSolid3D(ctx, currentSolidId, w * 0.5, baseY, scale * 0.88, 0.25, 0.4, wob, showEdges, showHiddenEdges);
+            }
+          } else if (actionAnim.type === 'slide') {
+            const baseY = floorY - scale * 1.02;
+            if (actionAnim.canDo) {
+              const x = w * 0.22 + Math.sin(p * Math.PI) * (w * 0.56);
+              // Subtle motion lines behind sliding solid
+              ctx.save();
+              ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
+              ctx.lineWidth = 3;
+              ctx.lineCap = 'round';
+              const dir = p < 0.5 ? -1 : 1;
+              for (let m = 0; m < 3; m++) {
+                const ly = baseY - 22 + m * 22;
+                ctx.beginPath();
+                ctx.moveTo(x + dir * (scale * 1.25), ly);
+                ctx.lineTo(x + dir * (scale * 1.25 + 24 - m * 4), ly);
+                ctx.stroke();
+              }
+              ctx.restore();
+              drawSolid3D(ctx, currentSolidId, x, baseY, scale * 0.88, 0.22, 0.4, 0, showEdges, showHiddenEdges);
+            } else {
+              const x = w * 0.25 + p * (w * 0.52);
+              drawSolid3D(ctx, currentSolidId, x, baseY, scale * 0.88, 0.2, p * 4, -p * 5, showEdges, showHiddenEdges);
+            }
+          } else if (actionAnim.type === 'stack') {
+            const stScale = scale * 0.68;
+            const botY = floorY - stScale * 1.02;
+            drawSolid3D(ctx, currentSolidId, w * 0.5, botY, stScale, 0.25, 0.45, 0, showEdges, showHiddenEdges);
+            if (actionAnim.canDo) {
+              const targetY = botY - stScale * 2.02;
+              const y = Math.min(targetY, 35 + p * 2.1 * (targetY - 35));
+              drawSolid3D(ctx, currentSolidId, w * 0.5, y, stScale, 0.25, 0.45, 0, showEdges, showHiddenEdges);
+            } else {
+              const hitY = botY - stScale * 2.0;
+              if (p < 0.4) {
+                const y = 30 + (p / 0.4) * (hitY - 30);
+                drawSolid3D(ctx, currentSolidId, w * 0.5, y, stScale, 0.25, 0.45, 0, showEdges, showHiddenEdges);
+              } else {
+                const fp = (p - 0.4) / 0.6;
+                drawSolid3D(ctx, currentSolidId, w * 0.5 + fp * 130, hitY + fp * fp * 165, stScale, 0.25, 0.45, fp * 3.5, showEdges, showHiddenEdges);
+              }
+            }
+          }
+          if (p >= 1) actionAnim = null;
+        } else {
+          if (!expDragging) expRotY += 0.008;
+          drawSolid3D(ctx, currentSolidId, w * 0.5, h * 0.46, scale, expRotX, expRotY, 0, showEdges, showHiddenEdges);
+        }
+      }
+
+      /* =====================================================================
+         8. MODE 2: SORTING FACTORY (4 CHALLENGES, LIVE 3D CONVEYOR + BINS)
+         ===================================================================== */
+      const SORT_CHALLENGES = [
+        {
+          title: 'Flat vs. Curved', titleZh: '只有平面 vs 有曲面',
+          sub: 'P1–P2 • Surfaces', subZh: '小一至小二 • 表面特徵',
+          bins: [
+            { id: 'flat', label: 'Flat Faces Only', labelZh: '只有平面', icon: '📐', cls: 'bin-sky', desc: 'No curved surfaces', descZh: '完全沒有曲面' },
+            { id: 'curved', label: 'Has Curved Surface', labelZh: '有曲面', icon: '🌀', cls: 'bin-pink', desc: 'Cylinder, Cone, Sphere', descZh: '圓柱、圓錐、球' }
+          ],
+          classify: function (s) { return s.curvedSurfaces === 0 ? 'flat' : 'curved'; },
+          explain: function (s) {
+            return lang === 'en'
+              ? s.name + ' has ' + s.flatFaces + ' flat face(s) and ' + s.curvedSurfaces + ' curved surface(s).'
+              : s.nameZh + '有 ' + s.flatFaces + ' 個平面和 ' + s.curvedSurfaces + ' 個曲面。';
+          }
+        },
+        {
+          title: 'Can Roll?', titleZh: '可以滾動嗎？',
+          sub: 'P1–P2 • Movement', subZh: '小一至小二 • 滾動測試',
+          bins: [
+            { id: 'roll', label: 'Can Roll', labelZh: '可以滾動', icon: '🎳', cls: 'bin-emerald', desc: 'Rolls smoothly!', descZh: '能順暢滾動！' },
+            { id: 'noroll', label: 'Cannot Roll', labelZh: '不能滾動', icon: '🛑', cls: 'bin-amber', desc: 'Flat faces stop it!', descZh: '平面讓它停下來！' }
+          ],
+          classify: function (s) { return s.canRoll ? 'roll' : 'noroll'; },
+          explain: function (s) { return lang === 'en' ? s.rollMsg : s.rollMsgZh; }
+        },
+        {
+          title: 'Can Stack?', titleZh: '可以堆疊嗎？',
+          sub: 'P2 • Building', subZh: '小二 • 堆疊測試',
+          bins: [
+            { id: 'stack', label: 'Can Stack', labelZh: '可以堆疊', icon: '🧱', cls: 'bin-purple', desc: 'Flat top & bottom!', descZh: '頂部和底部都是平面！' },
+            { id: 'nostack', label: 'Cannot Stack', labelZh: '不能堆疊', icon: '⚠️', cls: 'bin-rose', desc: 'Too round or pointy!', descZh: '太圓或頂部太尖！' }
+          ],
+          classify: function (s) { return s.canStack ? 'stack' : 'nostack'; },
+          explain: function (s) { return lang === 'en' ? s.stackMsg : s.stackMsgZh; }
+        },
+        {
+          title: 'Shape Families', titleZh: '柱體、錐體與曲面',
+          sub: 'P3 • Classification', subZh: '小三 • 立體分類',
+          bins: [
+            { id: 'Prism', label: 'Prisms', labelZh: '柱體', icon: '🧊', cls: 'bin-sky', desc: 'Cube, Cuboid, Prism', descZh: '正方體、長方體、三角柱' },
+            { id: 'Pyramid', label: 'Pyramids', labelZh: '錐體', icon: '🏜️', cls: 'bin-pink', desc: 'Square Pyramid', descZh: '四角錐' },
+            { id: 'Curved', label: 'Curved Solids', labelZh: '曲面立體', icon: '🏀', cls: 'bin-amber', desc: 'Cylinder, Cone, Sphere', descZh: '圓柱、圓錐、球' }
+          ],
+          classify: function (s) { return s.category; },
+          explain: function (s) {
+            return lang === 'en'
+              ? s.name + ' belongs to the ' + s.category + ' family!'
+              : s.nameZh + '屬於「' + s.categoryZh + '」！';
+          }
+        }
+      ];
+
+      function renderSortTabs() {
+        document.getElementById('sort-ch-tabs').innerHTML = SORT_CHALLENGES.map(function (ch, idx) {
+          return '<button class="sort-ch-btn btn-3d ' + (idx === sortChIdx ? 'active' : '') + '" data-sort-ch="' + idx + '">' +
+            '<div class="sort-ch-title">' + (idx + 1) + '. ' + (lang === 'en' ? ch.title : ch.titleZh) + '</div>' +
+            '<div class="sort-ch-sub">' + (lang === 'en' ? ch.sub : ch.subZh) + '</div></button>';
+        }).join('');
+      }
+
+      function loadSortChallenge(idx) {
+        sortChIdx = idx;
+        sortMistakes = 0;
+        sortQueue = SOLID_KEYS.slice().sort(function () { return Math.random() - 0.5; });
+        sortBinsData = {};
+        SORT_CHALLENGES[idx].bins.forEach(function (b) { sortBinsData[b.id] = []; });
+
+        document.getElementById('sort-feedback').classList.add('hidden');
+        document.getElementById('sort-complete').classList.add('hidden');
+        document.getElementById('sort-work-area').classList.remove('hidden');
+
+        renderSortTabs();
+        renderSortUI();
+      }
+
+      function renderSortUI() {
+        const ch = SORT_CHALLENGES[sortChIdx];
+        const sortedCount = 7 - sortQueue.length;
+        document.getElementById('sort-prog-txt').textContent = sortedCount + ' / 7';
+        document.getElementById('sort-prog-bar').style.width = ((sortedCount / 7) * 100) + '%';
+
+        if (sortQueue.length > 0) {
+          document.getElementById('sort-current-name').textContent = sName(sortQueue[0]);
+        }
+
+        const wrap = document.getElementById('sort-bins-wrap');
+        wrap.className = ch.bins.length === 3 ? 'bins-grid-3' : 'bins-grid-2';
+        wrap.innerHTML = ch.bins.map(function (b) {
+          const items = (sortBinsData[b.id] || []).map(function (sid) {
+            return '<span class="bin-chip">' + getSolidSVG(sid, 22) + '<span>' + sName(sid) + '</span></span>';
+          }).join('');
+          return '<div class="sort-bin ' + b.cls + '" data-bin="' + b.id + '">' +
+            '<div style="text-align:center;">' +
+              '<div style="font-size:2rem;">' + b.icon + '</div>' +
+              '<div style="font-size:1.08rem;font-weight:800;margin-top:4px;">' + (lang === 'en' ? b.label : b.labelZh) + '</div>' +
+              '<div style="font-size:0.78rem;font-weight:700;opacity:0.82;margin-top:2px;">' + (lang === 'en' ? b.desc : b.descZh) + '</div>' +
+            '</div>' +
+            '<div class="bin-items">' + items + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function attemptSort(binId) {
+        if (sortQueue.length === 0) return;
+        const solidId = sortQueue[0];
+        const ch = SORT_CHALLENGES[sortChIdx];
+        const s = SOLIDS[solidId];
+        const correctBin = ch.classify(s);
+        const fb = document.getElementById('sort-feedback');
+        fb.classList.remove('hidden', 'fb-ok', 'fb-no');
+
+        if (binId === correctBin) {
+          playSound('success');
+          sortQueue.shift();
+          sortBinsData[binId].push(solidId);
+          fb.classList.add('fb-ok');
+          fb.textContent = T().sortGreat(ch.explain(s));
+          renderSortUI();
+
+          if (sortQueue.length === 0) {
+            const stars = sortMistakes === 0 ? 3 : (sortMistakes <= 2 ? 2 : 1);
+            addStars(stars);
+            playSound('fanfare');
+            launchConfetti(80);
+            document.getElementById('sort-work-area').classList.add('hidden');
+            document.getElementById('sort-complete').classList.remove('hidden');
+            document.getElementById('sort-stars').textContent = '⭐'.repeat(stars);
+            document.getElementById('sort-done-msg').textContent = sortMistakes === 0 ? T().sortPerfect(stars) : T().sortGood(stars);
+          }
+        } else {
+          playSound('wrong');
+          sortMistakes++;
+          fb.classList.add('fb-no');
+          fb.textContent = T().sortTry(ch.explain(s));
+          const card = document.getElementById('sort-conveyor-card');
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+        }
+      }
+
+      function drawSortFrame() {
+        if (sortQueue.length === 0) return;
+        const stage = document.getElementById('sort-stage');
+        const canvas = document.getElementById('sort-canvas');
+        const res = setupSafeCanvas(stage, canvas);
+        sortRotY += 0.012;
+        const scale = Math.min(res.w, res.h) * 0.27;
+        drawSolid3D(res.ctx, sortQueue[0], res.w * 0.5, res.h * 0.5, scale, 0.32, sortRotY, 0, false, true);
+      }
+
+      /* =====================================================================
+         9. MODE 3: SHAPE DETECTIVE (QUIZ - P1, P2, P3)
+         ===================================================================== */
+      const QUIZ_BANK = {
+        1: [
+          { type: '3d', solid: 'cube', q: 'What is the name of this 3D solid?', qZh: '這個立體圖形叫什麼名字？', opts: ['Cube', 'Cuboid', 'Cylinder', 'Cone'], optsZh: ['正方體', '長方體', '圓柱', '圓錐'], ans: 0, hint: 'All 6 of its faces are equal squares!', hintZh: '它的 6 個面都是大小相同的正方形！' },
+          { type: '3d', solid: 'sphere', q: 'What is the name of this round solid?', qZh: '這個圓滾滾的立體圖形叫什麼名字？', opts: ['Sphere', 'Cylinder', 'Cone', 'Cube'], optsZh: ['球', '圓柱', '圓錐', '正方體'], ans: 0, hint: 'It looks just like a basketball or globe!', hintZh: '它長得像籃球或地球儀！' },
+          { type: '3d', solid: 'cylinder', q: 'Which solid looks like a soda can?', qZh: '哪個立體圖形長得像汽水罐？', opts: ['Cylinder', 'Cone', 'Cuboid', 'Sphere'], optsZh: ['圓柱', '圓錐', '長方體', '球'], ans: 0, hint: 'It has 2 flat circular faces and 1 curved surface.', hintZh: '它有 2 個圓形平面和 1 個曲面。' },
+          { type: 'emoji', emoji: '🥳', q: 'A party hat is shaped like a...', qZh: '派對帽的形狀像一個……', opts: ['Cone', 'Cube', 'Cylinder', 'Sphere'], optsZh: ['圓錐', '正方體', '圓柱', '球'], ans: 0, hint: 'It has a flat circle at the bottom and a pointy top!', hintZh: '它的底部是圓形平面，頂部是尖尖的！' },
+          { type: '3d', solid: 'cuboid', q: 'Can this cuboid roll smoothly?', qZh: '這個長方體可以順暢滾動嗎？', opts: ['No, only flat faces', 'Yes, very fast', 'Only sideways', 'Yes, like a ball'], optsZh: ['不行，它只有平面', '可以，滾得很快', '只能橫著滾', '可以，像球一樣'], ans: 0, hint: 'Shapes need a curved surface to roll smoothly.', hintZh: '立體需要有曲面才能順暢滾動。' },
+          { type: '3d', solid: 'sphere', q: 'Does a sphere have any flat faces?', qZh: '球有任何平面嗎？', opts: ['No, 0 flat faces', 'Yes, 1 flat face', 'Yes, 2 flat faces', 'Yes, 6 flat faces'], optsZh: ['沒有，0 個平面', '有，1 個平面', '有，2 個平面', '有，6 個平面'], ans: 0, hint: 'A sphere is completely round everywhere!', hintZh: '球渾身都是曲面，完全沒有平的地方！' },
+          { type: 'emoji', emoji: '📦', q: 'A shoebox is a real-life example of a...', qZh: '鞋盒是生活中哪種立體圖形的例子？', opts: ['Cuboid', 'Sphere', 'Cone', 'Pyramid'], optsZh: ['長方體', '球', '圓錐', '錐體'], ans: 0, hint: 'It has 6 flat rectangular faces.', hintZh: '它有 6 個長方形的平面。' },
+          { type: '3d', solid: 'cone', q: 'Can you stack another block on top of a cone?', qZh: '你可以在圓錐的頂部堆疊另一個積木嗎？', opts: ['No, its top is pointy', 'Yes, very easily', 'Yes, it is flat on top', 'Only if it is blue'], optsZh: ['不行，它的頂部太尖了', '可以，非常容易', '可以，它頂部是平的', '只有藍色才可以'], ans: 0, hint: 'Look at the sharp point at the top!', hintZh: '看看它頂部尖尖的頂點！' }
+        ],
+        2: [
+          { type: '3d', solid: 'cube', q: 'How many flat faces does a cube have?', qZh: '正方體有多少個平面？', opts: ['6', '4', '8', '12'], optsZh: ['6 個', '4 個', '8 個', '12 個'], ans: 0, hint: 'Think of a dice numbered 1 to 6!', hintZh: '想想骰子上的點數 1 到 6！' },
+          { type: '3d', solid: 'pyramid', q: 'What is the name of this solid?', qZh: '這個立體圖形叫什麼名字？', opts: ['Square Pyramid', 'Triangular Prism', 'Cone', 'Cube'], optsZh: ['四角錐', '三角柱', '圓錐', '正方體'], ans: 0, hint: 'It has a square base and 4 triangular faces meeting at a point.', hintZh: '它有 1 個正方形底面和 4 個三角形側面相交於一點。' },
+          { type: '3d', solid: 'prism', q: 'How many flat faces does a triangular prism have?', qZh: '三角柱一共有多少個平面？', opts: ['5', '3', '4', '6'], optsZh: ['5 個', '3 個', '4 個', '6 個'], ans: 0, hint: '2 triangular ends + 3 rectangular sides = ?', hintZh: '2 個三角形底面 + 3 個長方形側面 = ？' },
+          { type: '3d', solid: 'cylinder', q: 'How many vertices (sharp corners) does a cylinder have?', qZh: '圓柱有多少個頂點？', opts: ['0', '1', '2', '4'], optsZh: ['0 個', '1 個', '2 個', '4 個'], ans: 0, hint: 'Cylinders have smooth circular edges with no sharp points.', hintZh: '圓柱只有圓滑的曲稜，沒有尖尖的頂點。' },
+          { type: '3d', solid: 'pyramid', q: 'How many vertices does a square pyramid have?', qZh: '四角錐有多少個頂點？', opts: ['5', '4', '6', '8'], optsZh: ['5 個', '4 個', '6 個', '8 個'], ans: 0, hint: 'Count the 4 corners on the square base plus 1 at the top!', hintZh: '數一數正方形底面的 4 個角，再加上最上面的 1 個頂點！' },
+          { type: '3d', solid: 'cuboid', q: 'How many edges does a cuboid have?', qZh: '長方體有多少條稜？', opts: ['12', '6', '8', '10'], optsZh: ['12 條', '6 條', '8 條', '10 條'], ans: 0, hint: '4 on top + 4 on bottom + 4 standing up!', hintZh: '上面 4 條 + 下面 4 條 + 豎直 4 條！' },
+          { type: '3d', solid: 'cone', q: 'A cone has 1 flat face and how many curved surfaces?', qZh: '圓錐有 1 個平面和多少個曲面？', opts: ['1', '0', '2', '3'], optsZh: ['1 個', '0 個', '2 個', '3 個'], ans: 0, hint: 'The smooth side wrapping around the cone is 1 curved surface.', hintZh: '包圍著圓錐側邊的平滑表面就是 1 個曲面。' },
+          { type: '3d', solid: 'prism', q: 'Which family does a triangular prism belong to?', qZh: '三角柱屬於哪一類立體圖形？', opts: ['Prisms', 'Pyramids', 'Curved Solids', 'Spheres'], optsZh: ['柱體', '錐體', '曲面立體', '球體'], ans: 0, hint: 'It has 2 matching flat ends and rectangular sides!', hintZh: '它有上下兩個相同的底面和長方形側面！' }
+        ],
+        3: [
+          { type: 'riddle', q: 'Who Am I? I have 2 flat circular faces, 1 curved surface, and I can roll AND stack!', qZh: '我是誰？我有 2 個圓形平面、1 個曲面，我既可以滾動，也可以堆疊！', opts: ['Cylinder', 'Cone', 'Sphere', 'Cube'], optsZh: ['圓柱', '圓錐', '球', '正方體'], ans: 0, hint: 'Think of a soup can or drum!', hintZh: '想想罐頭或鼓的形狀！' },
+          { type: 'riddle', q: 'Who Am I? I have 5 flat faces, 8 edges, and 5 vertices. My base is a square.', qZh: '我是誰？我有 5 個平面、8 條稜和 5 個頂點，我的底面是正方形。', opts: ['Square Pyramid', 'Triangular Prism', 'Cuboid', 'Cone'], optsZh: ['四角錐', '三角柱', '長方體', '圓錐'], ans: 0, hint: 'I look like a famous monument in Egypt!', hintZh: '我長得像埃及著名的建築物！' },
+          { type: 'riddle', q: 'Who Am I? I have 5 flat faces, 9 edges, and 6 vertices. Two of my faces are triangles.', qZh: '我是誰？我有 5 個平面、9 條稜和 6 個頂點，其中兩個面是三角形。', opts: ['Triangular Prism', 'Square Pyramid', 'Cube', 'Cylinder'], optsZh: ['三角柱', '四角錐', '正方體', '圓柱'], ans: 0, hint: 'I look like a camping tent!', hintZh: '我長得像露營帳篷！' },
+          { type: 'riddle', q: 'Which TWO solids both have 6 flat faces, 12 edges, and 8 vertices?', qZh: '哪兩個立體圖形同樣都有 6 個平面、12 條稜和 8 個頂點？', opts: ['Cube & Cuboid', 'Cube & Prism', 'Cylinder & Cone', 'Prism & Pyramid'], optsZh: ['正方體與長方體', '正方體與三角柱', '圓柱與圓錐', '三角柱與四角錐'], ans: 0, hint: 'Both are box-shaped prisms!', hintZh: '它們兩個都是盒子形狀的柱體！' },
+          { type: 'riddle', q: 'Who Am I? I have 1 flat face, 1 curved surface, 1 curved edge, and 1 vertex.', qZh: '我是誰？我有 1 個平面、1 個曲面、1 條曲稜和 1 個頂點。', opts: ['Cone', 'Cylinder', 'Sphere', 'Square Pyramid'], optsZh: ['圓錐', '圓柱', '球', '四角錐'], ans: 0, hint: 'You can eat ice cream out of me!', hintZh: '雪糕筒就是我的形狀！' },
+          { type: 'riddle', q: 'Which solid has NO flat faces, NO edges, and NO vertices?', qZh: '哪個立體圖形沒有平面、沒有稜，也沒有頂點？', opts: ['Sphere', 'Cone', 'Cylinder', 'Cube'], optsZh: ['球', '圓錐', '圓柱', '正方體'], ans: 0, hint: 'It rolls in every direction!', hintZh: '它可以向任何方向滾動！' },
+          { type: 'riddle', q: 'How are a Square Pyramid and a Triangular Prism ALIKE?', qZh: '四角錐和三角柱有什麼相同的地方？', opts: ['Both have 5 flat faces', 'Both have 8 edges', 'Both can roll', 'Both have 6 vertices'], optsZh: ['兩者都有 5 個平面', '兩者都有 8 條稜', '兩者都可以滾動', '兩者都有 6 個頂點'], ans: 0, hint: 'Count the total number of flat faces on each!', hintZh: '數一數它們各自總共有多少個平面！' },
+          { type: 'riddle', q: 'Which solid can roll AND slide, but CANNOT stack another block on top of it?', qZh: '哪個立體圖形可以滾動和滑動，但不能在頂部堆疊其他積木？', opts: ['Cone', 'Cylinder', 'Sphere', 'Cuboid'], optsZh: ['圓錐', '圓柱', '球', '長方體'], ans: 0, hint: 'It has 1 flat base to slide on, a curved side to roll, and a pointy top!', hintZh: '它有 1 個平面可以滑動、1 個曲面可以滾動，但頂部是尖的！' }
+        ]
+      };
+
+      function startQuiz(level) {
+        playSound('click');
+        quizLevel = level;
+        quizQuestions = QUIZ_BANK[level].slice().sort(function () { return Math.random() - 0.5; });
+        quizIdx = 0;
+        quizScore = 0;
+        quizStreak = 0;
+        document.getElementById('quiz-menu').classList.add('hidden');
+        document.getElementById('quiz-summary').classList.add('hidden');
+        document.getElementById('quiz-active').classList.remove('hidden');
+        renderQuizQuestion();
+      }
+
+      function renderQuizQuestion() {
+        quizAnswered = false;
+        const q = quizQuestions[quizIdx];
+        const t = T();
+
+        document.getElementById('quiz-lvl-badge').textContent = t.lvlBadge(quizLevel);
+        document.getElementById('quiz-q-count').textContent = t.qCount(quizIdx + 1, quizQuestions.length);
+        document.getElementById('quiz-prog-bar').style.width = (((quizIdx + 1) / quizQuestions.length) * 100) + '%';
+        document.getElementById('quiz-streak').textContent = String(quizStreak);
+        document.getElementById('quiz-score').textContent = String(quizScore);
+        document.getElementById('quiz-question').textContent = lang === 'en' ? q.q : q.qZh;
+
+        document.getElementById('quiz-hint-box').classList.add('hidden');
+        document.getElementById('quiz-feedback').classList.add('hidden');
+
+        const mysteryBox = document.getElementById('quiz-mystery-box');
+        const emojiBox = document.getElementById('quiz-emoji-box');
+        mysteryBox.classList.add('hidden');
+        emojiBox.classList.add('hidden');
+
+        if (q.type === 'riddle') {
+          mysteryBox.classList.remove('hidden');
+          document.getElementById('quiz-mystery-lbl').textContent = t.whoAmI;
+        } else if (q.type === 'emoji') {
+          emojiBox.classList.remove('hidden');
+          document.getElementById('quiz-emoji-char').textContent = q.emoji;
+        }
+
+        quizOptOrder = [0, 1, 2, 3].sort(function () { return Math.random() - 0.5; });
+        renderQuizOptions();
+      }
+
+      function renderQuizOptions() {
+        const q = quizQuestions[quizIdx];
+        const labels = lang === 'en' ? q.opts : q.optsZh;
+        const letters = ['A', 'B', 'C', 'D'];
+        document.getElementById('quiz-options').innerHTML = quizOptOrder.map(function (origIdx, pos) {
+          return '<button class="quiz-opt btn-3d" data-opt-orig="' + origIdx + '">' +
+            '<span style="color:#6366f1;margin-right:6px;">' + letters[pos] + '.</span>' + labels[origIdx] + '</button>';
+        }).join('');
+      }
+
+      function handleQuizAnswer(origIdx, btnEl) {
+        if (quizAnswered) return;
+        quizAnswered = true;
+        const q = quizQuestions[quizIdx];
+        const t = T();
+        const isRight = origIdx === q.ans;
+        const correctLabel = (lang === 'en' ? q.opts : q.optsZh)[q.ans];
+
+        document.querySelectorAll('#quiz-options .quiz-opt').forEach(function (b) {
+          b.disabled = true;
+          if (Number(b.getAttribute('data-opt-orig')) === q.ans) b.classList.add('correct');
+        });
+
+        const fb = document.getElementById('quiz-feedback');
+        const fbTxt = document.getElementById('quiz-feedback-txt');
+        fb.classList.remove('hidden', 'fb-ok', 'fb-no');
+
+        if (isRight) {
+          playSound('success');
+          quizScore++;
+          quizStreak++;
+          addStars(1);
+          launchConfetti(40);
+          fb.classList.add('fb-ok');
+          fbTxt.textContent = quizStreak >= 3 ? t.qStreak(quizStreak) : t.qRight;
+        } else {
+          playSound('wrong');
+          quizStreak = 0;
+          btnEl.classList.add('wrong', 'shake');
+          fb.classList.add('fb-no');
+          fbTxt.textContent = t.qWrong(correctLabel);
+        }
+
+        document.getElementById('quiz-streak').textContent = String(quizStreak);
+        document.getElementById('quiz-score').textContent = String(quizScore);
+      }
+
+      function showQuizSummary() {
+        document.getElementById('quiz-active').classList.add('hidden');
+        document.getElementById('quiz-summary').classList.remove('hidden');
+        const ratio = quizScore / quizQuestions.length;
+        const stars = ratio >= 0.85 ? 3 : (ratio >= 0.5 ? 2 : 1);
+        addStars(stars);
+        playSound('fanfare');
+        launchConfetti(90);
+        document.getElementById('quiz-sum-stars').textContent = '⭐'.repeat(stars);
+        document.getElementById('quiz-sum-title').textContent = T().sumTitles[stars];
+        document.getElementById('quiz-sum-msg').textContent = T().sumMsg(quizScore, quizQuestions.length, quizLevel, stars);
+      }
+
+      function drawQuizFrame() {
+        const activeEl = document.getElementById('quiz-active');
+        if (activeEl.classList.contains('hidden')) return;
+        const q = quizQuestions[quizIdx];
+        if (!q || q.type !== '3d') return;
+        const stage = document.getElementById('quiz-stage');
+        const canvas = document.getElementById('quiz-canvas');
+        const res = setupSafeCanvas(stage, canvas);
+        if (!quizDragging) quizRotY += 0.01;
+        const scale = Math.min(res.w, res.h) * 0.27;
+        drawSolid3D(res.ctx, q.solid, res.w * 0.5, res.h * 0.5, scale, quizRotX, quizRotY, 0, false, true);
+      }
+
+      /* =====================================================================
+         10. LANGUAGE SWITCHING (ZERO PROGRESS LOSS)
+         ===================================================================== */
+      function applyLanguage() {
+        const t = T();
+        document.getElementById('app-title').textContent = t.appTitle;
+        document.getElementById('app-sub').textContent = t.appSub;
+        document.getElementById('tab-explore-txt').textContent = t.tabExplore;
+        document.getElementById('tab-sort-txt').textContent = t.tabSort;
+        document.getElementById('tab-quiz-txt').textContent = t.tabQuiz;
+        document.getElementById('lang-pill').textContent = t.langPill;
+
+        document.getElementById('lbl-choose-solid').textContent = t.chooseSolid;
+        document.getElementById('btn-hidden-txt').textContent = t.hiddenBtn;
+        document.getElementById('btn-edges-txt').textContent = t.edgesBtn;
+        document.getElementById('btn-reset-txt').textContent = t.resetBtn;
+        document.getElementById('drag-hint').textContent = t.dragHint;
+        document.getElementById('lbl-test-title').textContent = t.testTitle;
+        document.getElementById('lbl-test-sub').textContent = t.testSub;
+        document.getElementById('btn-roll-txt').textContent = t.roll;
+        document.getElementById('btn-slide-txt').textContent = t.slide;
+        document.getElementById('btn-stack-txt').textContent = t.stack;
+        document.getElementById('lbl-fact-card').textContent = t.factCard;
+        document.getElementById('lbl-flat').textContent = t.flatFaces;
+        document.getElementById('lbl-curved').textContent = t.curvedSurfaces;
+        document.getElementById('lbl-edges').textContent = t.edges;
+        document.getElementById('lbl-vertices').textContent = t.vertices;
+        document.getElementById('lbl-fun-fact').textContent = t.funFact;
+        document.getElementById('lbl-examples').textContent = t.examples;
+
+        document.getElementById('sort-title').textContent = t.sortTitle;
+        document.getElementById('sort-sub').textContent = t.sortSub;
+        document.getElementById('lbl-sorted').textContent = t.sortedLbl;
+        document.getElementById('btn-sort-restart').textContent = t.restart;
+        document.getElementById('sort-conveyor-tip').textContent = t.conveyorTip;
+        document.getElementById('sort-done-title').textContent = t.sortDoneTitle;
+        document.getElementById('btn-sort-again').textContent = t.playAgain;
+        document.getElementById('btn-sort-next').textContent = t.nextCh;
+
+        document.getElementById('quiz-menu-title').textContent = t.quizTitle;
+        document.getElementById('quiz-menu-sub').textContent = t.quizSub;
+        document.getElementById('lvl1-title').textContent = t.p1;
+        document.getElementById('lvl1-desc').textContent = t.p1Desc;
+        document.getElementById('lvl2-title').textContent = t.p2;
+        document.getElementById('lvl2-desc').textContent = t.p2Desc;
+        document.getElementById('lvl3-title').textContent = t.p3;
+        document.getElementById('lvl3-desc').textContent = t.p3Desc;
+        document.getElementById('btn-quiz-levels').textContent = t.levels;
+        document.getElementById('lbl-streak').textContent = t.streak;
+        document.getElementById('btn-quiz-hint').textContent = t.hint;
+        document.getElementById('btn-quiz-next').textContent = t.next;
+        document.getElementById('btn-quiz-again').textContent = t.playAgain;
+        document.getElementById('btn-quiz-other').textContent = t.otherLvl;
+
+        renderSolidSelector();
+        updateFactCard();
+        renderSortTabs();
+        if (Object.keys(sortBinsData).length > 0) renderSortUI();
+
+        if (!document.getElementById('quiz-active').classList.contains('hidden') && quizQuestions[quizIdx]) {
+          const q = quizQuestions[quizIdx];
+          document.getElementById('quiz-lvl-badge').textContent = t.lvlBadge(quizLevel);
+          document.getElementById('quiz-q-count').textContent = t.qCount(quizIdx + 1, quizQuestions.length);
+          document.getElementById('quiz-question').textContent = lang === 'en' ? q.q : q.qZh;
+          document.getElementById('quiz-mystery-lbl').textContent = t.whoAmI;
+          if (!quizAnswered) renderQuizOptions();
+        }
+      }
+
+      /* =====================================================================
+         11. EVENT LISTENERS (CLEAN DELEGATION, ZERO INLINE ONCLICK)
+         ===================================================================== */
+      // Top Navigation
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchMode(btn.getAttribute('data-mode')); });
+      });
+
+      document.getElementById('lang-btn').addEventListener('click', function () {
+        playSound('click');
+        lang = lang === 'en' ? 'zh' : 'en';
+        applyLanguage();
+      });
+
+      document.getElementById('mute-btn').addEventListener('click', function () {
+        isMuted = !isMuted;
+        this.textContent = isMuted ? '🔇' : '🔊';
+        if (!isMuted) playSound('click');
+      });
+
+      // Explore Lab
+      document.getElementById('solid-selector').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-solid]');
+        if (btn) selectSolid(btn.getAttribute('data-solid'));
+      });
+
+      document.getElementById('btn-hidden').addEventListener('click', function () {
+        playSound('click');
+        showHiddenEdges = !showHiddenEdges;
+        this.classList.toggle('on', showHiddenEdges);
+      });
+
+      document.getElementById('btn-edges').addEventListener('click', function () {
+        playSound('click');
+        showEdges = !showEdges;
+        this.classList.toggle('on', showEdges);
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', function () {
+        playSound('click');
+        expRotX = 0.35; expRotY = 0.55; actionAnim = null;
+      });
+
+      document.getElementById('btn-roll').addEventListener('click', function () { runActionTest('roll'); });
+      document.getElementById('btn-slide').addEventListener('click', function () { runActionTest('slide'); });
+      document.getElementById('btn-stack').addEventListener('click', function () { runActionTest('stack'); });
+
+      // Explore 3D Drag Rotation (Mouse + Touch)
+      function bindDragRotation(el, onStart, onMove, onEnd) {
+        el.addEventListener('mousedown', function (e) { onStart(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', onEnd);
+        el.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        el.addEventListener('touchmove', function (e) {
+          if (e.touches.length === 1) {
+            e.preventDefault();
+            onMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: false });
+        el.addEventListener('touchend', onEnd);
+      }
+
+      bindDragRotation(
+        document.getElementById('explore-stage'),
+        function (x, y) { expDragging = true; actionAnim = null; expLast = { x: x, y: y }; },
+        function (x, y) {
+          if (!expDragging) return;
+          expRotY += (x - expLast.x) * 0.012;
+          expRotX = Math.max(-1.4, Math.min(1.4, expRotX + (y - expLast.y) * 0.012));
+          expLast = { x: x, y: y };
+        },
+        function () { expDragging = false; }
+      );
+
+      bindDragRotation(
+        document.getElementById('quiz-stage'),
+        function (x, y) { quizDragging = true; quizLast = { x: x, y: y }; },
+        function (x, y) {
+          if (!quizDragging) return;
+          quizRotY += (x - quizLast.x) * 0.012;
+          quizRotX = Math.max(-1.4, Math.min(1.4, quizRotX + (y - quizLast.y) * 0.012));
+          quizLast = { x: x, y: y };
+        },
+        function () { quizDragging = false; }
+      );
+
+      // Sorting Factory
+      document.getElementById('sort-ch-tabs').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-sort-ch]');
+        if (btn) { playSound('click'); loadSortChallenge(Number(btn.getAttribute('data-sort-ch'))); }
+      });
+
+      document.getElementById('btn-sort-restart').addEventListener('click', function () { playSound('click'); loadSortChallenge(sortChIdx); });
+      document.getElementById('btn-sort-again').addEventListener('click', function () { playSound('click'); loadSortChallenge(sortChIdx); });
+      document.getElementById('btn-sort-next').addEventListener('click', function () {
+        playSound('click');
+        loadSortChallenge((sortChIdx + 1) % SORT_CHALLENGES.length);
+      });
+
+      const conveyorCard = document.getElementById('sort-conveyor-card');
+      conveyorCard.addEventListener('dragstart', function (e) {
+        if (sortQueue.length > 0 && e.dataTransfer) {
+          e.dataTransfer.setData('text/plain', sortQueue[0]);
+        }
+      });
+
+      const binsWrap = document.getElementById('sort-bins-wrap');
+      binsWrap.addEventListener('click', function (e) {
+        const bin = e.target.closest('[data-bin]');
+        if (bin) attemptSort(bin.getAttribute('data-bin'));
+      });
+      binsWrap.addEventListener('dragover', function (e) {
+        const bin = e.target.closest('[data-bin]');
+        if (bin) { e.preventDefault(); bin.classList.add('drag-over'); }
+      });
+      binsWrap.addEventListener('dragleave', function (e) {
+        const bin = e.target.closest('[data-bin]');
+        if (bin) bin.classList.remove('drag-over');
+      });
+      binsWrap.addEventListener('drop', function (e) {
+        const bin = e.target.closest('[data-bin]');
+        if (bin) {
+          e.preventDefault();
+          bin.classList.remove('drag-over');
+          attemptSort(bin.getAttribute('data-bin'));
+        }
+      });
+
+      // Shape Detective (Quiz)
+      document.querySelectorAll('[data-level]').forEach(function (btn) {
+        btn.addEventListener('click', function () { startQuiz(Number(btn.getAttribute('data-level'))); });
+      });
+
+      document.getElementById('btn-quiz-levels').addEventListener('click', function () {
+        playSound('click');
+        document.getElementById('quiz-active').classList.add('hidden');
+        document.getElementById('quiz-summary').classList.add('hidden');
+        document.getElementById('quiz-menu').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-quiz-other').addEventListener('click', function () {
+        playSound('click');
+        document.getElementById('quiz-summary').classList.add('hidden');
+        document.getElementById('quiz-menu').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-quiz-again').addEventListener('click', function () { startQuiz(quizLevel); });
+
+      document.getElementById('btn-quiz-hint').addEventListener('click', function () {
+        playSound('click');
+        const q = quizQuestions[quizIdx];
+        if (!q) return;
+        const hb = document.getElementById('quiz-hint-box');
+        hb.textContent = T().hintPre(lang === 'en' ? q.hint : q.hintZh);
+        hb.classList.remove('hidden');
+      });
+
+      document.getElementById('quiz-options').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-opt-orig]');
+        if (btn && !btn.disabled) {
+          handleQuizAnswer(Number(btn.getAttribute('data-opt-orig')), btn);
+        }
+      });
+
+      document.getElementById('btn-quiz-next').addEventListener('click', function () {
+        playSound('click');
+        quizIdx++;
+        if (quizIdx >= quizQuestions.length) showQuizSummary();
+        else renderQuizQuestion();
+      });
+
+      /* =====================================================================
+         12. SINGLE MANAGED ANIMATION LOOP (TRY/CATCH PROTECTED)
+         ===================================================================== */
+      function mainLoop() {
+        try {
+          if (currentMode === 'explore') {
+            drawExploreFrame();
+          } else if (currentMode === 'sort') {
+            drawSortFrame();
+          } else if (currentMode === 'quiz') {
+            drawQuizFrame();
+          }
+          updateConfetti();
+        } catch (err) {
+          // Guard against transient frame errors
+        }
+        requestAnimationFrame(mainLoop);
+      }
+
+      // Initialize UI & start loop
+      applyLanguage();
+      requestAnimationFrame(mainLoop);
+    });
+  </script>
+</body>
+</html>
